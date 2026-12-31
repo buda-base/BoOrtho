@@ -20,6 +20,11 @@ def test_every_example_is_found_and_its_correction_left_alone(rule):
     assert changes(f"{rule.target}།") == []
 
 
+def test_a_word_with_an_ending():
+    assert changes("ཟབ་མོ་གཅིག་བུར་གནས།") == [("གཅིག་བུར", "གཅིག་པུར", "MIS-WORD")]
+    assert changes("བྲམ་ཟེའུ་ཞིག།") == []  # another ending, not a mistake for ཟེའི
+
+
 def test_common_sanskrit_words():
     assert changes("སརྦ་མདྒ་ལཾ།") == [("མདྒ", "མངྒ", "MIS-SANSKRIT")]
     assert changes("དཀྱིལ་འཁོར་མནྜལ།") == [("མནྜལ", "མཎྜལ", "MIS-SANSKRIT")]

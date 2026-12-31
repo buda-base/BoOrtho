@@ -15,7 +15,8 @@ A `word` row is two syllables that the corpus has a few times, and that are near
 always written with another letter. It takes:
 
 - a word of the lists, of two syllables, one letter away, 20 times more common and
-  found at least 50 times;
+  found at least 50 times. It may have an ending: གཅིག་པུར. For a word found 700 times,
+  10 times more common is enough;
 - that the letter is what is rare: the wrong syllable is not simply rarer everywhere;
 - the same words before and after both spellings. This is what tells a mistake from
   two words that happen to meet;
@@ -48,10 +49,12 @@ from boortho.canonical import canonicalize
 from boortho.grammar import SHAD, syllables_and_shads
 from boortho.lookalikes import plain
 from boortho.protect import NOT_TIBETAN
+from boortho.syllables import is_open
 
 TARGET = Path(__file__).parents[1] / "src/boortho/data/misspellings.tsv"
 SEEN = 50  # times the right word must be in the corpus
 RATIO = 20  # and how many times more than the wrong one
+COMMON, COMMON_RATIO = 700, 10  # the same, for a very common word
 LIFT = 2.0  # log10: how much of that is not due to the syllable being rarer
 FIT = 0.0  # log10: how well the wrong word's neighbours suit the right one
 TEXTS = 2  # texts that must have the wrong word
@@ -72,6 +75,8 @@ IAST = dict(
     )
 )
 PRIOR = 20
+ENDINGS = ("ར", "འི", "ས")
+EITHER = ("ཀ", "ག")  # both are written: སྙིང་ཀའི, སྙིང་གའི
 BITS = 17  # of the number of a syllable, so that three fit in 64
 # Particles and other small words, which stand next to anything.
 SMALL = frozenset(
@@ -154,6 +159,28 @@ def word_pairs(paths: list[Path]) -> tuple[set[tuple[str, str]], set[tuple[str, 
     return words, inside
 
 
+def with_endings(pairs: set[tuple[str, str]]) -> set[tuple[str, str]]:
+    """The pairs that end in a vowel, with what may be attached to them."""
+    return {
+        (a, b.removesuffix("འ") + ending)
+        for a, b in pairs
+        if b not in EITHER and (is_open(b) or b[-1] == "འ")
+        for ending in ENDINGS
+    }
+
+
+def same_word(a: str, b: str) -> bool:
+    """Whether only what is attached to them differs: ཟེའི, ཟེའུ."""
+    return a[:-1] == b[:-1] and a[-2:-1] == "འ"
+
+
+def enough(right: str, right_times: int, times: int) -> bool:
+    """Whether the right word is so much more common that the other one is a mistake."""
+    if right_times >= COMMON and not NOT_TIBETAN.search(right):
+        return right_times >= COMMON_RATIO * times
+    return right_times >= RATIO * times
+
+
 def shapes(word: str) -> set[str]:
     """`word`, and `word` without one of its letters."""
     word = plain(word)
@@ -175,6 +202,8 @@ def wrong_words(
     corpus: Corpus, words: set[tuple[str, str]], inside: set[tuple[str, str]]
 ) -> dict[str, tuple[str, int, int]]:
     """wrong word -> the right one, and how often the corpus has each."""
+    listed = inside | with_endings(inside)
+    words = words | with_endings(words)
     # The right words, by what stays and by the shape of what changes.
     index = defaultdict(list)
     for pair in words:
@@ -185,7 +214,7 @@ def wrong_words(
             for shape in shapes(pair[side]):
                 index[side, ids[1 - side], shape].append((ids[side], times))
     keys, all_times = corpus.counts[2]
-    rare = (all_times >= 2) & (all_times <= corpus.counts[2][1].max() // RATIO)
+    rare = (all_times >= 2) & (all_times <= all_times.max() // COMMON_RATIO)
     found = defaultdict(list)
     kept = {k[1] for k in index}
     keep = np.zeros(len(corpus.words), bool)
@@ -193,7 +222,7 @@ def wrong_words(
     rare &= keep[keys >> BITS] | keep[keys & ((1 << BITS) - 1)]
     for key, times in zip(keys[rare].tolist(), all_times[rare].tolist()):
         pair = key >> BITS, key & ((1 << BITS) - 1)
-        if 0 in pair or (corpus.words[pair[0]], corpus.words[pair[1]]) in inside:
+        if 0 in pair or (corpus.words[pair[0]], corpus.words[pair[1]]) in listed:
             continue
         for side in (0, 1):
             wrong, other = pair[side], pair[1 - side]
@@ -204,7 +233,10 @@ def wrong_words(
                 for s in shapes(corpus.words[wrong])
                 for c in index.get((side, other, s), ())
             }:
-                if right == wrong or right_times < RATIO * times:
+                spelt = corpus.words[wrong], corpus.words[right]
+                if right == wrong or same_word(*spelt):
+                    continue
+                if not enough(corpus.words[other] + spelt[1], right_times, times):
                     continue
                 if not near(corpus.words[wrong], corpus.words[right]):
                     continue

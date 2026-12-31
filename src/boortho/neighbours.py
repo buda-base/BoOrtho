@@ -47,7 +47,8 @@ _AFTER_G_D, _AFTER_OTHERS = "ཅེས", "ཞེས"
 
 def looks_at(words: Sequence[str], i: int) -> Iterator[tuple[str, str, str]]:
     """What the rules read at `words[i]`: the id of each, the word beside, and the
-    form that is written."""
+    form that is written. For a case it is the verb with the word after it, then the
+    verb alone, for when the table does not have the two."""
     word = words[i]
     near = words[i - 1] if i else SHAD
     a, b, c = [*words[i + 1 : i + 4], SHAD, SHAD, SHAD][:3]
@@ -58,8 +59,10 @@ def looks_at(words: Sequence[str], i: int) -> Iterator[tuple[str, str, str]]:
     if word in ("ཅིང", "ཤིང") or (word == "ཞིང" and a not in _REALM):
         yield ZHING, near, word
     elif word in AGENTIVE or word in GENITIVE:
-        if a != SHAD:
-            yield CASE, f"{a}་{b}", "གི" if word in AGENTIVE else "གིས"
+        if a != SHAD and near != "མོད":  # མོད་ཀྱི, although
+            form = "གི" if word in AGENTIVE else "གིས"
+            yield CASE, f"{a}་{b}", form
+            yield CASE, a, form
     elif word in _BA or word in _PA:
         if word in ("པ", "བ", "པར", "བར") and _is_wish(a, b, c):
             yield WISH, near, "པར" if word.endswith("ར") else "པ"
@@ -82,11 +85,17 @@ def neighbour_rules(words: Sequence[str], i: int) -> list[tuple[str, str]]:
     if word == "ཤིང":  # which is also wood, a tree
         return []
     found = []
+    known = set()
     for rule, key, form in looks_at(words, i):
         right = neighbours().get((rule, key))
-        if right in (None, form):
+        if right is None or rule in known:
+            continue
+        known.add(rule)
+        if right == form:
             continue
         if rule == CASE:
+            if right == "གི":  # a row that only says that the genitive may stay
+                continue
             right = AGENTIVE[word]
         elif rule == AGENT:
             right = ATTACHED[word]

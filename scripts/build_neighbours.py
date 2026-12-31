@@ -54,14 +54,26 @@ REALMS = frozenset(
 )
 # Verbs that are also nouns, or that need no agent: a genitive may well come before.
 NO_AGENT = frozenset(
-    "གསུངས མཆོད ཐོས སྟོན གནས འབྱུང བཞུགས གནང མཛད གཤེགས བརྩམས འདུ འཆར བྱོན".split()
+    "གསུངས མཆོད ཐོས སྟོན གནས འབྱུང བཞུགས གནང མཛད གཤེགས བརྩམས འདུ འཆར བྱོན ཚོར".split()
+)
+# Verbs that are often the start of a noun (གསོལ་བ, མཐོང་བྱེད): they get no row alone.
+NOT_ALONE = NO_AGENT | frozenset(
+    "གསོལ བསྟན བརླབས བརླབ མཐོང བཟོད ཞུས བྲིས བསྒྱུར བཅིངས བསྟེན བླང བསླད བགྱིས བྲབ སྲུངས བསྒྲུབས "
+    "བཀུར བརྙས བསྟོད སུ".split()
 )
 # The same where the genitive is attached: པའི་བསྟན is often པའི་བསྟན་པ, cut short.
 NO_AGENT_ATTACHED = NO_AGENT | frozenset(
-    "མཛད ཚོར འགྲོ གསུང བཤད བསྟན སུ བསྡུས སྨྲས ཞུས བསམས ཅིར ཁྱེད ཁོང རེ གོམ བསྟེན ཤེས".split()
+    "མཛད འགྲོ གསུང བཤད བསྟན སུ བསྡུས སྨྲས ཞུས བསམས ཅིར ཁྱེད ཁོང རེ གོམ བསྟེན ཤེས".split()
 )
 # བཀྲ་ཤིས་པ་ཤོག, གཡང་ཆགས་པ་ཤོག and རོལ་པ་མཛོད are right.
 GOOD_WISHES = frozenset("ཤིས ཆགས རོལ".split())
+
+# For a row about a verb whatever comes after it: the times it must have the agentive,
+# and how many times more than the genitive. The words after it that have the genitive
+# in more than this share of at least so many places are left out, and get a row that
+# says so: ཟིན་བྲིས, notes.
+VERB_NEEDED = (100, 20)
+EXCEPTION_SHARE, EXCEPTION_SEEN = 0.15, 3
 
 Counts = Counter[tuple[str, str, str]]
 Verbs = Counter[str]  # form -> more than 0 if the verb has an agent
@@ -98,8 +110,35 @@ def table(counts: Counts, verbs: Verbs) -> dict[tuple[str, str], tuple[str, int,
         seen, ratio = NEEDED[rule]
         if best not in RIGHT[rule] or not allowed(rule, key, verbs):
             continue
-        if times >= max(seen, ratio * others):
+        if times >= max(seen, ratio * others) and (rule != rules.CASE or "་" in key):
             rows[rule, key] = best, others, times
+    return rows | verb_rows(forms, verbs)
+
+
+def verb_rows(
+    forms: dict[tuple[str, str], Counter[str]], verbs: Verbs
+) -> dict[tuple[str, str], tuple[str, int, int]]:
+    """The rows about the case before a verb, whatever comes after it."""
+    after: dict[str, dict[str, Counter[str]]] = defaultdict(dict)
+    for (rule, key), found in forms.items():
+        if rule == rules.CASE and "་" in key:
+            after[key.split("་")[0]][key] = found
+    rows = {}
+    for verb, pairs in after.items():
+        if verbs[verb] <= 0 or verb in NOT_ALONE:
+            continue
+        stays = {
+            key: found
+            for key, found in pairs.items()
+            if found["གི"] >= EXCEPTION_SEEN
+            and found["གི"] >= EXCEPTION_SHARE * found.total()
+        }
+        rest = sum((found for key, found in pairs.items() if key not in stays), Counter())
+        seen, ratio = VERB_NEEDED
+        if rest["གིས"] >= max(seen, ratio * rest["གི"]):
+            rows[rules.CASE, verb] = "གིས", rest["གི"], rest["གིས"]
+            for key, found in stays.items():
+                rows[rules.CASE, key] = "གི", found["གིས"], found["གི"]
     return rows
 
 
@@ -123,9 +162,11 @@ def check(
             continue
         if word in ("ཅེས", "ཞེས") and rules._quote(words, i) == word:
             follows[rules.QUOTE, True] += 1
+        known = set()
         for rule, key, form in rules.looks_at(words, i):
-            if rows.get((rule, key)) == form:
-                follows[rule, True] += 1
+            if (rule, key) in rows and rule not in known:
+                known.add(rule)
+                follows[rule, True] += rows[rule, key] == form != "གི"
     return follows, departs
 
 

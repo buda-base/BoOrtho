@@ -9,7 +9,8 @@ Both only suggest, and neither runs by default.
 
 **`misspelling`, a new pass.** Two syllables that are nearly always written with another
 letter: བྱུང་ཆུབ for བྱང་ཆུབ, ཕུན་སམ for ཕུན་སུམ. A row needs a word of a word list that is 20 times more
-common, one letter away, and found between the same words. Rows for Sanskrit are for one
+common, one letter away, and found between the same words. The word may have an ending
+(གཅིག་པུར), and 10 times is enough for a word found 700 times (ཉམ་ཐག, not ཉམས་ཐག). Rows for Sanskrit are for one
 syllable, where ང and ད, or ན and ཎ, were confused: ངྷརྨ for དྷརྨ, མདྒ for མངྒ, མནྜལ for མཎྜལ.
 Rows for stacks work in any syllable: ངྔྷ is not found in Sanskrit, and stands for དྡྷ.
 
@@ -44,6 +45,11 @@ where the consonants found together were counted.
   genitive is hardly ever right. The rule leaves out verbs that also start a noun:
   རྒྱལ་བའི་ལུང་བསྟན་པ is the prophecy of the Victor, and BoCorpus has both cases there (241
   with ས, 114 with འི). The reverse, ས for འི, cannot be told this way: པས is also "because".
+- **Some verbs have the agentive whatever comes after them.** GRA-CASE looks at the verb
+  and the next word. When it does not know the two, it now uses a row for the verb alone:
+  ཟིན has the agentive 2,950 times and the genitive 104. Words that make a noun with the
+  verb are found by counting, and are left alone: ཟིན་བྲིས, notes. Verbs that often start a
+  noun, such as གསོལ or བསྟན, have no such row.
 - **A stack must be rare in Sanskrit and in the corpus.** Mantras have stacks that no
   Sanskrit text has. ཨརྑྷཾ is in 96 texts of BoCorpus: it stays. བུངྔྷ is in 47, but དྡྷ is 25
   times more common than ངྔྷ. ངྷ inside a syllable stays too: སིངྷ, a lion.
@@ -62,7 +68,7 @@ half. "Departs" is how often the text does not have what the rule asks for.
 | GRA-WISH | 0.3% | 54 |
 | GRA-ZHING | 0.6% | 611 |
 | GRA-AGENT | 1.8% | 538 |
-| GRA-CASE | 1.9% | 2,107 |
+| GRA-CASE | 2.0% | 2,300 |
 | GRA-CES | 2.1% | 2,352 |
 
 GRA-CASE is the least sure: a genitive may well come before a verb that is used as a noun.
@@ -78,12 +84,12 @@ On the validation and test splits of
 
 | Rule | The reviewer's change | Another change | Left as it was |
 |---|---|---|---|
-| MIS-WORD | 22 | 8 | 63 |
+| MIS-WORD | 23 | 8 | 76 |
 | MIS-SANSKRIT | 4 | 2 | 7 |
 | MIS-STACK | 3 | 5 | 3 |
 | GRA-PA | 32 | 15 | 276 |
 | GRA-AGENT | 0 | 1 | 7 |
-| GRA-CASE | 2 | 0 | 15 |
+| GRA-CASE | 3 | 0 | 24 |
 | GRA-CES | 0 | 1 | 5 |
 | GRA-ZHING | 0 | 0 | 5 |
 | GRA-WISH | 0 | 0 | 0 |
@@ -102,6 +108,9 @@ these figures say little about how often the rules are wrong.
 
 - **Any rare pair with a common one beside it**, with no word list: mostly passing phrases,
   which the `parallel` pass judges better.
+- **Common words that no list has**: about a third of what they added was wrong.
+- **Syllables that the corpus does not have at all.** One letter away from a common word,
+  the suggestion is nearly always right, but this is rare. Two letters away it is mostly wrong.
 - **Rare Sanskrit syllables in general**, even with the same words on both sides: mantras
   have too many good forms, above all of long and short vowels.
 - **བཀྲ་ཤིས་པ་ཤོག and རོལ་པ་མཛོད**: here པ is right.
