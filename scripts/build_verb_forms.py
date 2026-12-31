@@ -100,9 +100,11 @@ class Lexicon:
         self.tenses: dict[str, Counter[str]] = defaultdict(Counter)
         self.others: dict[str, dict[str, set[str]]] = defaultdict(dict)
         self.with_agent: set[str] = set()  # the past forms of verbs with an agent
+        self.agent: Counter[str] = Counter()  # form -> verbs with one, less the others
         for forms, agent in verbs(path):
             for form, tenses in forms.items():
                 self.tenses[form].update(tenses)
+                self.agent[form] += 1 if agent else -1
                 if agent and tenses.get(PAST, 0) >= 2:
                     self.with_agent.add(form)
                 for other in forms:

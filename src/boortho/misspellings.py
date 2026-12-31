@@ -2,7 +2,9 @@
 
 བྱང་ཆུབ is found 284,000 times in a corpus and བྱུང་ཆུབ 45, always where བྱང་ཆུབ would be. A
 table lists such words, and Sanskrit syllables where ང and ད, or ན and ཎ, were
-confused (ངྷརྨ for དྷརྨ). See `scripts/build_misspellings.py`. No model is needed.
+confused (ངྷརྨ for དྷརྨ). It also lists stacks of letters that Sanskrit does not have, for
+syllables that no corpus has yet. See `scripts/build_misspellings.py`. No model is
+needed.
 
 It only suggests: the two syllables can also be the end of one word and the start of
 another.
@@ -11,7 +13,7 @@ another.
 from __future__ import annotations
 
 import re
-from collections.abc import Collection
+from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib.resources import files
@@ -21,10 +23,13 @@ from boortho.changelog import SUGGESTED, RuleRef
 from boortho.grammar import syllables_and_shads
 from boortho.lexicon_format import read_lexicon_file
 from boortho.passes import Proposal
-
+from boortho.protect import NOT_TIBETAN
 
 # What can be attached to a word that ends in a vowel, and does not change it.
 _ATTACHED = re.compile("(?:འི|འོ|འང|འམ)+$")
+_STACK = re.compile("[ཀ-ཬ][ྍ-ྼ]+")
+_ONLY_FIRST = "ངྷ"  # inside a syllable it is right: སིངྷ, a lion
+_CONTRACTION = re.compile("[ིེོ]ུ|ུ[ིེོ]|༹")  # དངྲོུབ, for དངོས་གྲུབ
 
 
 @dataclass(frozen=True)
@@ -57,7 +62,15 @@ MISSPELLING_RULES = (
         "དྷརྨ",
         "a Sanskrit syllable that is nearly always written with another letter",
     ),
+    MisspellingRule(
+        "MIS-STACK",
+        "stack",
+        "སིངྔྷིར",
+        "སིདྡྷིར",
+        "Sanskrit does not have these letters together, and has near ones",
+    ),
 )
+_STACKS = MISSPELLING_RULES[-1]
 
 
 def misspelling_proposals(
@@ -81,9 +94,12 @@ def misspelling_proposals(
             if written not in table and (particle := _ATTACHED.search(written)):
                 attached = particle[0]
                 written = written[: particle.start()]
-            if written not in table:
-                continue
-            rule, target = table[written]
+            if written in table:
+                rule, target = table[written]
+            else:
+                rule, target = _STACKS, _possible_stacks(written)
+                if target == written:
+                    continue
             if rule.id in disabled:
                 continue
             first, last = canonical.original_span(start, stop)
@@ -94,10 +110,36 @@ def misspelling_proposals(
     return proposals
 
 
+def _possible_stacks(word: str) -> str:
+    """`word` with near stacks in place of those that Sanskrit does not have."""
+    if "་" in word or not NOT_TIBETAN.search(word) or _CONTRACTION.search(word):
+        return word
+    table = stacks()
+
+    def right(stack: re.Match[str]) -> str:
+        if stack[0] == _ONLY_FIRST and stack.start():
+            return stack[0]
+        return table.get(stack[0], stack[0])
+
+    return _STACK.sub(right, word)
+
+
 @lru_cache(maxsize=1)
 def misspellings() -> dict[str, tuple[MisspellingRule, str]]:
     """What is written -> the rule, and the right spelling."""
-    rules = {rule.kind: rule for rule in MISSPELLING_RULES}
+    rules = {rule.kind: rule for rule in MISSPELLING_RULES if rule is not _STACKS}
+    return {bad: (rules[kind], good) for kind, bad, good in _rows() if kind in rules}
+
+
+@lru_cache(maxsize=1)
+def stacks() -> dict[str, str]:
+    """A stack that Sanskrit does not have -> the near one that it has."""
+    return {bad: good for kind, bad, good in _rows() if kind == _STACKS.kind}
+
+
+def _rows() -> Iterator[tuple[str, str, str]]:
     text = read_lexicon_file(files("boortho") / "data" / "misspellings.tsv")
-    rows = (line.split("\t") for line in text.splitlines() if line[:1] not in ("", "#"))
-    return {written: (rules[kind], right) for kind, written, right, *_ in rows}
+    for line in text.splitlines():
+        if line[:1] not in ("", "#"):
+            kind, bad, good, *_ = line.split("\t")
+            yield kind, bad, good

@@ -7,7 +7,7 @@ one a corpus has: `data/neighbours.tsv`, made by `scripts/build_neighbours.py`.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from functools import lru_cache
 from importlib.resources import files
 
@@ -17,12 +17,17 @@ from boortho.syllables import is_open
 
 SHAD = "།"  # stands for any end of phrase
 
-ZHING, CASE, PA, WISH, QUOTE = "GRA-ZHING", "GRA-CASE", "GRA-PA", "GRA-WISH", "GRA-CES"
+ZHING, CASE, AGENT = "GRA-ZHING", "GRA-CASE", "GRA-AGENT"
+PA, WISH, QUOTE = "GRA-PA", "GRA-WISH", "GRA-CES"
 
 AGENTIVE = {"གི": "གིས", "ཀྱི": "ཀྱིས", "གྱི": "གྱིས", "ཡི": "ཡིས"}
 GENITIVE = {agentive: genitive for genitive, agentive in AGENTIVE.items()}
 _BA = {"པ": "བ", "པར": "བར", "པའི": "བའི", "པས": "བས"}
 _PA = {ba: pa for pa, ba in _BA.items()}
+# Words that take the genitive འི or the agentive ས, which sound alike after them.
+_STEMS = "པ བ པོ བོ མོ མ དེ འདི ང ཁོ སུ རྗེ ཆེ བུ མི ལྷ བླ".split()
+ATTACHED = {f"{stem}འི": f"{stem}ས" for stem in _STEMS}
+_ATTACHED_AGENTIVE = frozenset(ATTACHED.values())
 
 # After ཞིང, these make it the noun: a field, a realm.
 _REALM = frozenset(
@@ -40,29 +45,28 @@ _NOT_BEFORE_PA = _EITHER | {SHAD, *AGENTIVE, *GENITIVE}
 _AFTER_G_D, _AFTER_OTHERS = "ཅེས", "ཞེས"
 
 
-def looks_at(words: Sequence[str], i: int) -> tuple[str, str, str] | None:
-    """What a rule reads at `words[i]`: its id, the word beside, and the form that
-    is written. None if the word is no concern of these rules."""
+def looks_at(words: Sequence[str], i: int) -> Iterator[tuple[str, str, str]]:
+    """What the rules read at `words[i]`: the id of each, the word beside, and the
+    form that is written."""
     word = words[i]
     near = words[i - 1] if i else SHAD
     a, b, c = [*words[i + 1 : i + 4], SHAD, SHAD, SHAD][:3]
+    if a != SHAD and (word in ATTACHED or word in _ATTACHED_AGENTIVE):
+        yield AGENT, f"{a}་{b}", "འི" if word in ATTACHED else "ས"
     if near == SHAD or NOT_TIBETAN.search(near):
-        return None
+        return
     if word in ("ཅིང", "ཤིང") or (word == "ཞིང" and a not in _REALM):
-        return ZHING, near, word
-    if word in AGENTIVE or word in GENITIVE:
-        if a == SHAD:
-            return None
-        return CASE, f"{a}་{b}", "གི" if word in AGENTIVE else "གིས"
-    if word in _BA or word in _PA:
+        yield ZHING, near, word
+    elif word in AGENTIVE or word in GENITIVE:
+        if a != SHAD:
+            yield CASE, f"{a}་{b}", "གི" if word in AGENTIVE else "གིས"
+    elif word in _BA or word in _PA:
         if word in ("པ", "བ", "པར", "བར") and _is_wish(a, b, c):
-            return WISH, near, "པར" if word.endswith("ར") else "པ"
-        if near in _NOT_BEFORE_PA or near.endswith("འི"):
-            return None
-        if (word == "བར" and a not in _VERBS_AFTER_BAR) or a == "དན":  # བ་དན, a banner
-            return None
-        return PA, near, "པ" if word in _BA else "བ"
-    return None
+            yield WISH, near, "པར" if word.endswith("ར") else "པ"
+        elif near in _NOT_BEFORE_PA or near.endswith("འི"):
+            return
+        elif (word != "བར" or a in _VERBS_AFTER_BAR) and a != "དན":  # བ་དན, a banner
+            yield PA, near, "པ" if word in _BA else "བ"
 
 
 def _is_wish(a: str, b: str, c: str) -> bool:
@@ -75,20 +79,23 @@ def neighbour_rules(words: Sequence[str], i: int) -> list[tuple[str, str]]:
     if word in (_AFTER_G_D, _AFTER_OTHERS):
         right = _quote(words, i)
         return [(QUOTE, right)] if right not in (None, word) else []
-    seen = looks_at(words, i)
-    if seen is None or word == "ཤིང":  # which is also wood, a tree
+    if word == "ཤིང":  # which is also wood, a tree
         return []
-    rule, key, form = seen
-    right = neighbours().get((rule, key))
-    if right in (None, form):
-        return []
-    if rule == CASE:
-        return [(rule, AGENTIVE[word])]
-    if rule == PA:
-        return [(rule, (_BA if word in _BA else _PA)[word])]
-    if rule == WISH:
-        return [(rule, f"{word}ར")]
-    return [(rule, right)]
+    found = []
+    for rule, key, form in looks_at(words, i):
+        right = neighbours().get((rule, key))
+        if right in (None, form):
+            continue
+        if rule == CASE:
+            right = AGENTIVE[word]
+        elif rule == AGENT:
+            right = ATTACHED[word]
+        elif rule == PA:
+            right = (_BA if word in _BA else _PA)[word]
+        elif rule == WISH:
+            right = f"{word}ར"
+        found.append((rule, right))
+    return found
 
 
 def _quote(words: Sequence[str], i: int) -> str | None:

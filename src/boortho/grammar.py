@@ -153,6 +153,13 @@ GRAMMAR_RULES = (
         "this verb nearly always has the agentive before it",
     ),
     GrammarRule(
+        "GRA-AGENT",
+        (),
+        "དེའི་སྤང་བར་བྱ",
+        "དེས་སྤང་བར་བྱ",
+        "before this verb, འི is nearly always the agentive ས",
+    ),
+    GrammarRule(
         "GRA-PA", (), "གུས་བར་བྱས", "གུས་པར་བྱས", "after this word, པ or བ is the other one"
     ),
     GrammarRule(

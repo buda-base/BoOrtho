@@ -26,6 +26,15 @@ def test_common_sanskrit_words():
     assert changes("མུདྒ།") == []  # mudga is a word
 
 
+def test_a_stack_that_sanskrit_does_not_have():
+    assert changes("བུངྔྷཱཡ།") == [("བུངྔྷཱཡ", "བུདྡྷཱཡ", "MIS-STACK")]
+
+
+@pytest.mark.parametrize("text", ["རྔ་ཡབ།", "རྔམས་པའི།", "དངྲོུབ།", "སིངྷ།", "ཨརྑྷཾ།", "ཐླྷིཾ།", "ཀཌྜྷྱ།"])
+def test_stacks_of_tibetan_of_contractions_and_of_mantras_stay(text):
+    assert changes(text) == []
+
+
 def test_only_whole_syllables_of_one_phrase():
     assert changes("བྱུང་། ཆུབ་པ།") == []
     assert changes("བྱུང་ཆུབས།") == []

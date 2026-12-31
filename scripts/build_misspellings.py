@@ -3,10 +3,12 @@
 Usage, on a machine with some processors and 16 GB of memory::
 
     pip install numpy pyarrow
-    python scripts/build_misspellings.py CORPUS WORDS...
+    python scripts/build_misspellings.py CORPUS CLUSTERS WORDS...
 
 CORPUS is a parquet file with a `text` column, or a directory of .txt files, one text
-in each. WORDS are word lists: the first column of each file is a word. The published
+in each. CLUSTERS says how often Sanskrit has some consonants together: a header, then
+rows that start with them in IAST (`pr`) and have the number in the third column. The
+published table was made with the Sanskrit texts of GRETIL, 52 million syllables. WORDS are word lists: the first column of each file is a word. The published
 table was made with BoCorpus and the word lists that botok downloads.
 
 A `word` row is two syllables that the corpus has a few times, and that are nearly
@@ -23,14 +25,19 @@ always written with another letter. It takes:
 
 A `sanskrit` row is one syllable with a letter that Tibetan readers confuse in stacks
 (ང and ད, ན and ཎ), when the other spelling is much more common.
+
+A `stack` row is a stack of letters that both the Sanskrit texts and the corpus nearly
+always have with another letter. The corpus has a say because mantras have stacks that
+no Sanskrit text has, as in ཨརྑྷཾ: these are in many texts, and stay.
 """
 
 from __future__ import annotations
 
 import argparse
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterator
+from itertools import product
 from math import log10
 from multiprocessing import Pool
 from pathlib import Path
@@ -52,6 +59,18 @@ CUT = 0.25  # share of the places where the wrong syllable is in another word
 SANSKRIT_SEEN, SANSKRIT_RATIO = 100, 8
 SANSKRIT_LETTERS = (("ང", "ད"), ("ད", "ང"), ("ན", "ཎ"))
 REAL_SANSKRIT = frozenset(("མུདྒ",))  # mudga, and mudgara
+# A letter of a stack -> the one that is written for it by mistake. A wrong ཊ or ཌ is
+# not looked for: ཊ may stand for གས, and mantras have ཌ where Sanskrit has ད.
+NEAR = {"ང": "ད", "ད": "ང", "ན": "ཎ", "ཎ": "ན", "ཊ": "ཏ", "ཋ": "ཐ", "ཌ": "ད", "ཤ": "ཥ", "ཥ": "ཤ"}
+# Times the right stack must be found, in both, and how many times more than the wrong.
+STACK_SEEN, STACK_RATIO, SANSKRIT_STACK_RATIO = 50, 8, 100
+SANSKRIT_MOST = 200  # times the Sanskrit texts may have the wrong stack
+IAST = dict(
+    zip(
+        "ཀཁགངཅཆཇཉཊཋཌཎཏཐདནཔཕབམཙཚཛཝཡརལཤཥསཧ",
+        "k kh g ṅ c ch j ñ ṭ ṭh ḍ ṇ t th d n p ph b m c ch j v y r l ś ṣ s h".split(),
+    )
+)
 PRIOR = 20
 BITS = 17  # of the number of a syllable, so that three fit in 64
 # Particles and other small words, which stand next to anything.
@@ -254,9 +273,48 @@ def wrong_sanskrit(corpus: Corpus) -> dict[str, tuple[str, int, int]]:
     return rows
 
 
+def lowered(letter: str) -> str:
+    """The form of a letter under another one."""
+    return chr(ord(letter) + 0x50)
+
+
+def clusters(path: Path) -> dict[str, int]:
+    """Consonants in IAST -> how often Sanskrit texts have them together."""
+    rows = [line.split("\t") for line in path.read_text("utf-8").splitlines()[1:]]
+    return {row[0]: int(row[2]) for row in rows}
+
+
+def wrong_stacks(corpus: Corpus, sanskrit: dict[str, int]) -> dict[str, tuple[str, int, int]]:
+    near = NEAR | {lowered(a): "".join(map(lowered, b)) for a, b in NEAR.items()}
+    iast = IAST | {lowered(a): b for a, b in IAST.items()} | {"ྺ": "v", "ྻ": "y", "ྼ": "r"}
+    seen: Counter[str] = Counter()
+    for word, number in corpus.numbers.items():
+        if NOT_TIBETAN.search(word):
+            for stack in re.findall("[ཀ-ཬ][ྍ-ྼ]+", word):
+                seen[stack] += int(corpus.times[number])
+
+    def in_sanskrit(stack: str) -> int:
+        if len(stack) == 2 and stack[0] in "གཛཌདབ" and stack[1] == "ྷ":
+            return 10**6  # one letter: gh, jh, ḍh, dh, bh
+        return sanskrit.get("".join(iast.get(c, "?") for c in stack), 0)
+
+    right = defaultdict(list)
+    for good, times in seen.items():
+        known = in_sanskrit(good)
+        if min(times, known) < STACK_SEEN:
+            continue
+        most = min(SANSKRIT_MOST, known // SANSKRIT_STACK_RATIO)
+        for letters in product(*(c + near.get(c, "") for c in good)):
+            bad = "".join(letters)
+            if bad != good and seen[bad] * STACK_RATIO <= times and in_sanskrit(bad) <= most:
+                right[bad].append((times, good))
+    return {bad: (max(x)[1], seen[bad], max(x)[0]) for bad, x in right.items()}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("corpus", type=Path)
+    parser.add_argument("clusters", type=Path)
     parser.add_argument("words", type=Path, nargs="+")
     parser.add_argument("-j", "--processes", type=int, default=8)
     parser.add_argument("-o", "--output", type=Path, default=TARGET)
@@ -264,11 +322,12 @@ def main() -> None:
     corpus = Corpus(args.corpus, args.processes)
     tables = {
         "sanskrit": wrong_sanskrit(corpus),
+        "stack": wrong_stacks(corpus, clusters(args.clusters)),
         "word": wrong_words(corpus, *word_pairs(args.words)),
     }
     lines = [
         "# Words that are nearly always written with another letter.",
-        "# Made by scripts/build_misspellings.py from BoCorpus and botok's word lists.",
+        "# Made by scripts/build_misspellings.py from BoCorpus, GRETIL and botok's word lists.",
         "# kind\twritten\tright\ttimes the corpus has the first, and the second",
     ]
     for kind, rows in tables.items():

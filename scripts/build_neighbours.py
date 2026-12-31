@@ -35,6 +35,7 @@ TARGET = Path(__file__).parents[1] / "src/boortho/data/neighbours.tsv"
 NEEDED = {
     rules.ZHING: (30, 30),
     rules.CASE: (30, 20),
+    rules.AGENT: (30, 20),
     rules.PA: (50, 50),
     rules.WISH: (20, 20),
 }
@@ -42,6 +43,7 @@ NEEDED = {
 RIGHT = {
     rules.ZHING: ("ཅིང", "ཤིང"),
     rules.CASE: ("གིས",),
+    rules.AGENT: ("ས",),
     rules.PA: ("པ", "བ"),
     rules.WISH: ("པར",),
 }
@@ -54,30 +56,37 @@ REALMS = frozenset(
 NO_AGENT = frozenset(
     "གསུངས མཆོད ཐོས སྟོན གནས འབྱུང བཞུགས གནང མཛད གཤེགས བརྩམས འདུ འཆར བྱོན".split()
 )
+# The same where the genitive is attached: པའི་བསྟན is often པའི་བསྟན་པ, cut short.
+NO_AGENT_ATTACHED = NO_AGENT | frozenset(
+    "མཛད ཚོར འགྲོ གསུང བཤད བསྟན སུ བསྡུས སྨྲས ཞུས བསམས ཅིར ཁྱེད ཁོང རེ གོམ བསྟེན ཤེས".split()
+)
 # བཀྲ་ཤིས་པ་ཤོག, གཡང་ཆགས་པ་ཤོག and རོལ་པ་མཛོད are right.
 GOOD_WISHES = frozenset("ཤིས ཆགས རོལ".split())
 
 Counts = Counter[tuple[str, str, str]]
+Verbs = Counter[str]  # form -> more than 0 if the verb has an agent
 
 
 def count(item: tuple[int, str]) -> tuple[int, Counts]:
     words = [w for w, _, _ in syllables_and_shads(canonicalize(item[1]))]
-    seen = (rules.looks_at(words, i) for i in range(len(words)))
-    return item[0], Counter(filter(None, seen))
+    return item[0], Counter(x for i in range(len(words)) for x in rules.looks_at(words, i))
 
 
-def allowed(rule: str, key: str, verbs: set[str]) -> bool:
+def allowed(rule: str, key: str, verbs: Verbs) -> bool:
     if rule == rules.ZHING:
         return key in verbs and key not in REALMS
     if rule == rules.CASE:
         verb = key.split("་")[0]
         return verb in verbs and verb not in NO_AGENT
+    if rule == rules.AGENT:
+        verb = key.split("་")[0]
+        return verbs[verb] > 0 and verb not in NO_AGENT_ATTACHED
     if rule == rules.WISH:
         return key not in GOOD_WISHES
     return True
 
 
-def table(counts: Counts, verbs: set[str]) -> dict[tuple[str, str], tuple[str, int, int]]:
+def table(counts: Counts, verbs: Verbs) -> dict[tuple[str, str], tuple[str, int, int]]:
     """(rule, word) -> the right form, the times it is not there, the times it is."""
     forms: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
     for (rule, key, form), times in counts.items():
@@ -114,9 +123,9 @@ def check(
             continue
         if word in ("ཅེས", "ཞེས") and rules._quote(words, i) == word:
             follows[rules.QUOTE, True] += 1
-        seen = rules.looks_at(words, i)
-        if seen and rows.get(seen[:2]) == seen[2]:
-            follows[seen[0], True] += 1
+        for rule, key, form in rules.looks_at(words, i):
+            if rows.get((rule, key)) == form:
+                follows[rule, True] += 1
     return follows, departs
 
 
@@ -128,7 +137,7 @@ def main() -> None:
     parser.add_argument("-j", "--processes", type=int, default=8)
     parser.add_argument("-o", "--output", type=Path, default=TARGET)
     args = parser.parse_args()
-    verbs = set(Lexicon(args.verbinator).tenses)
+    verbs = Lexicon(args.verbinator).agent
     halves: tuple[Counts, Counts] = Counter(), Counter()
     with Pool(args.processes) as pool:
         for i, found in pool.imap_unordered(count, texts(args.corpus)):

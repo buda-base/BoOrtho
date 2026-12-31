@@ -86,6 +86,7 @@ def test_the_table_only_has_rules_that_exist():
         ("འགྲུབ་པ་ཤོག།", "པར", "GRA-WISH"),
         ("བཅིངས་ཞིང་།", "ཤིང", "GRA-ZHING"),
         ("ཟིལ་གྱི་མནན་པའི", "གྱིས", "GRA-CASE"),
+        ("རིན་པོ་ཆེའི་བརྒྱན་པ།", "ཆེས", "GRA-AGENT"),
     ],
 )
 def test_the_form_of_a_particle(source, target, rule_id):

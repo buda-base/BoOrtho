@@ -127,6 +127,7 @@ Find a word that is nearly always written with another letter.
 | --- | --- | --- | --- | --- | --- |
 | `MIS-WORD` | this word is nearly always written with another letter | བྱུང་ཆུབ → བྱང་ཆུབ | suggestion |  |  |
 | `MIS-SANSKRIT` | a Sanskrit syllable that is nearly always written with another letter | ངྷརྨ → དྷརྨ | suggestion |  |  |
+| `MIS-STACK` | Sanskrit does not have these letters together, and has near ones | སིངྔྷིར → སིདྡྷིར | suggestion |  |  |
 
 ## `look-alike`
 
@@ -171,6 +172,7 @@ Find a verb or a particle that does not suit the words around it.
 | `GRA-BRLABS` | བརླབས takes the agentive | བྱིན་གྱི་བརླབས → བྱིན་གྱིས་བརླབས | suggestion |  |  |
 | `GRA-ZHING` | after this verb, "and" is ཅིང or ཤིང | གསུངས་ཞིང → གསུངས་ཤིང | suggestion |  | ཞིང is also a field or a realm, so it is only for verbs that nearly always have ཅིང or ཤིང. |
 | `GRA-CASE` | this verb nearly always has the agentive before it | ལྷ་རྣམས་ཀྱི་བསྐོར་བ → ལྷ་རྣམས་ཀྱིས་བསྐོར་བ | suggestion |  |  |
+| `GRA-AGENT` | before this verb, འི is nearly always the agentive ས | དེའི་སྤང་བར་བྱ → དེས་སྤང་བར་བྱ | suggestion |  |  |
 | `GRA-PA` | after this word, པ or བ is the other one | གུས་བར་བྱས → གུས་པར་བྱས | suggestion |  |  |
 | `GRA-WISH` | a wish with མཛོད, ཤོག or གྱུར་ཅིག takes པར or བར | རྒྱས་པ་མཛོད → རྒྱས་པར་མཛོད | suggestion |  |  |
 | `GRA-CES` | after a shad too, ཅེས or ཞེས agrees with the word before | རྒྱལ་ལོ། །ཅེས → རྒྱལ་ལོ། །ཞེས | suggestion |  |  |

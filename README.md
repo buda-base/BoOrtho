@@ -200,6 +200,9 @@ another letter, and of Sanskrit syllables where ང and ད, or ན and ཎ, wer
 
 ```
 
+It also knows stacks of letters that Sanskrit does not have (ངྔྷ for དྡྷ), in any syllable.
+The stacks that only mantras have are left alone.
+
 It needs no model, and only suggests. The table can be made again from your own corpus
 and word lists with `scripts/build_misspellings.py`. See
 [ADR 12](docs/adr/0012-tables-of-words-that-are-nearly-always-written-one-way.md).
@@ -223,7 +226,7 @@ corpus with `scripts/build_verb_forms.py`. See
 [ADR 11](docs/adr/0011-verbs-agree-with-their-construction.md).
 
 It also knows which form a particle nearly always has beside a given word (གུས་པ, not
-གུས་བ; གསུངས་ཤིང, not གསུངས་ཞིང), and that ཅེས or ཞེས still agrees with the word before when
+གུས་བ; གསུངས་ཤིང, not གསུངས་ཞིང; དེས་སྤང་བར་བྱ, not དེའི་སྤང་བར་བྱ), and that ཅེས or ཞེས still agrees with the word before when
 there is a shad between them. That table is made with `scripts/build_neighbours.py`. See
 [ADR 12](docs/adr/0012-tables-of-words-that-are-nearly-always-written-one-way.md).
 
