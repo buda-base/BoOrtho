@@ -9,6 +9,7 @@ dictionaries (they do not give the written form for that tense, and give another
 form of the same verb), and a corpus, where that verb has the other form in this
 construction much more often. The last two are settled beforehand, in
 `data/verb_forms.tsv`: see `scripts/build_verb_forms.py`. No model is needed.
+`boortho.neighbours` does the same for particles beside a given word.
 
 It only suggests: the tenses of many verbs differ between dictionaries and authors.
 """
@@ -24,6 +25,7 @@ from importlib.resources import files
 from boortho.canonical import CanonicalText
 from boortho.changelog import SUGGESTED, RuleRef
 from boortho.lexicon_format import read_lexicon_file
+from boortho.neighbours import neighbour_rules
 from boortho.parallels import without_emphasis
 from boortho.passes import Proposal
 from boortho.syllables import is_open
@@ -133,6 +135,39 @@ GRAMMAR_RULES = (
     ),
     GrammarRule(
         "GRA-BRLABS", (), "བྱིན་གྱི་བརླབས", "བྱིན་གྱིས་བརླབས", "བརླབས takes the agentive"
+    ),
+    GrammarRule(
+        "GRA-ZHING",
+        (),
+        "གསུངས་ཞིང",
+        "གསུངས་ཤིང",
+        "after this verb, \"and\" is ཅིང or ཤིང",
+        "ཞིང is also a field or a realm, so it is only for verbs that nearly always "
+        "have ཅིང or ཤིང.",
+    ),
+    GrammarRule(
+        "GRA-CASE",
+        (),
+        "ལྷ་རྣམས་ཀྱི་བསྐོར་བ",
+        "ལྷ་རྣམས་ཀྱིས་བསྐོར་བ",
+        "this verb nearly always has the agentive before it",
+    ),
+    GrammarRule(
+        "GRA-PA", (), "གུས་བར་བྱས", "གུས་པར་བྱས", "after this word, པ or བ is the other one"
+    ),
+    GrammarRule(
+        "GRA-WISH",
+        (),
+        "རྒྱས་པ་མཛོད",
+        "རྒྱས་པར་མཛོད",
+        "a wish with མཛོད, ཤོག or གྱུར་ཅིག takes པར or བར",
+    ),
+    GrammarRule(
+        "GRA-CES",
+        (),
+        "རྒྱལ་ལོ། །ཅེས",
+        "རྒྱལ་ལོ། །ཞེས",
+        "after a shad too, ཅེས or ཞེས agrees with the word before",
     ),
 )
 _RULES = {rule.id: rule for rule in GRAMMAR_RULES}
@@ -264,10 +299,12 @@ def grammar_proposals(
             else:
                 target = None
         if target is None:
-            asked = particle_rule(word, before, after)
-            if asked is None or asked[0] in disabled:
+            particle = particle_rule(word, before, after)
+            asked = [*([particle] if particle else []), *neighbour_rules(words, i)]
+            asked = [(rule, right) for rule, right in asked if rule not in disabled]
+            if not asked:
                 continue
-            rule, target = asked
+            rule, target = asked[0]
         elif (particle := _particle_after(word, target, after[0])) != after[0]:
             target += canonical.text[end : found[i + 1][1]] + particle
             end = found[i + 1][2]

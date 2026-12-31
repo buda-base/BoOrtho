@@ -25,6 +25,7 @@ from boortho.lexicon import load_bundled_lexicon
 from boortho.lexicon_format import read_lexicon_file, read_rows
 from boortho.grammar import GRAMMAR_RULES
 from boortho.homophones import HOMOPHONE_RULES
+from boortho.misspellings import MISSPELLING_RULES
 from boortho.old_tibetan import OLD_TIBETAN_RULES
 from boortho.metre import METRE_RULES
 from boortho.order import (
@@ -32,6 +33,7 @@ from boortho.order import (
     HOMOPHONE,
     OLD_TIBETAN,
     LOOKALIKE,
+    MISSPELLING,
     PARALLEL,
     PARTICLE,
     PASS_ORDER,
@@ -182,6 +184,21 @@ def _grammar_rules() -> list[Rule]:
     ]
 
 
+def _misspelling_rules() -> list[Rule]:
+    return [
+        Rule(
+            id=rule.id,
+            replacement_type=MISSPELLING,
+            status=SUGGESTION,
+            source=rule.source,
+            target=rule.target,
+            description=rule.description,
+            note="",
+        )
+        for rule in MISSPELLING_RULES
+    ]
+
+
 def _lookalike_rules() -> list[Rule]:
     rule = LOOKALIKE_RULE
     return [
@@ -273,6 +290,8 @@ def _catalogue() -> dict[str, Rule]:
             found += _tsheg_rules()
         if spec.name == PARALLEL:
             found += _parallel_rules()
+        if spec.name == MISSPELLING:
+            found += _misspelling_rules()
         if spec.name == LOOKALIKE:
             found += _lookalike_rules()
         if spec.name == HOMOPHONE:

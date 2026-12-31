@@ -19,6 +19,7 @@ from boortho.homophones import SpellingModel, homophone_proposals
 from boortho.lexicon import LexiconPath, lexicons_for, load_lexicon
 from boortho.lexicon_format import as_paths, strip_tsheg
 from boortho.matching import Matcher, segmenter_provider
+from boortho.misspellings import misspelling_proposals
 from boortho.old_tibetan import OLD_TIBETAN_RULES, OldTibetanRule, rewritten
 from boortho.lookalikes import SyllableModel, lookalike_proposals
 from boortho.order import (
@@ -26,6 +27,7 @@ from boortho.order import (
     GRAMMAR,
     HOMOPHONE,
     LOOKALIKE,
+    MISSPELLING,
     OLD_TIBETAN,
     PARALLEL,
     PARTICLE,
@@ -202,6 +204,8 @@ class Normalizer:
             return [self._parallel_proposals]
         if name == GRAMMAR:
             return [partial(grammar_proposals, disabled=self._disabled)]
+        if name == MISSPELLING:
+            return [partial(misspelling_proposals, disabled=self._disabled)]
         if name == LOOKALIKE:
             return [self._lookalike_proposals]
         rounds: list[Round] = [

@@ -74,3 +74,38 @@ def test_the_table_only_has_rules_that_exist():
     # What a construction takes is never replaced in it.
     assert not [k for k, right in forms.items() if (k[0], right) in forms]
     assert explain("GRA-BYA").description == "པར་བྱ takes the future"
+
+
+@pytest.mark.parametrize(
+    "source, target, rule_id",
+    [
+        ("མཛོད། །ཞེས", "ཅེས", "GRA-CES"),
+        ("མགོན་པོ་དག །ཞེས", "ཅེས", "GRA-CES"),  # དག ends in ག
+        ("རེངས་བ་དང་།", "པ", "GRA-PA"),
+        ("མཐོང་པའི།", "བའི", "GRA-PA"),
+        ("འགྲུབ་པ་ཤོག།", "པར", "GRA-WISH"),
+        ("བཅིངས་ཞིང་།", "ཤིང", "GRA-ZHING"),
+        ("ཟིལ་གྱི་མནན་པའི", "གྱིས", "GRA-CASE"),
+    ],
+)
+def test_the_form_of_a_particle(source, target, rule_id):
+    assert [(new, rule) for _, new, rule in changes(source)] == [(target, rule_id)]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "སངས་རྒྱས་ཞིང་།",  # the realm of a Buddha
+        "གསུངས་ཞིང་ཁམས།",
+        "བཀྲ་ཤིས་པ་ཤོག།",  # as it is said at a feast
+        "རོལ་པ་མཛོད།",
+        "གྱུར་བ། གྱུར་པ།",  # both are right
+        "མཐོང་པ་དན།",  # བ་དན, a banner: not this rule's concern
+        "ལྷ་ཡི་གནས།",
+        "རྒྱལ་ཅེས། རྒྱལ། ཅེས། རྒྱལ། ཞེས",  # it once ended in ད
+        "ཧཱུྃ། ཅེས",
+        "།ཅེས",
+    ],
+)
+def test_particles_that_are_left_alone(text):
+    assert changes(text) == []

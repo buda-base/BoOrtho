@@ -25,10 +25,11 @@ a persistent id. `record.rule_id` in the change log gives the id;
 | 5 | `old-tibetan` | Write Old Tibetan spellings the classical way. | Before the word lists, because it separates merged syllables and settles the letters those lists are written in. | no |
 | 6 | `archaic` | Replace archaic words by their modern form. | Before variant spellings, because a modernized word can still have a more familiar spelling. | yes |
 | 7 | `variant-spelling` | Replace a variant spelling by the familiar one. | After the passes that can produce a variant spelling. | yes |
-| 8 | `look-alike` | Find a letter that was taken for another one that looks like it. | After the word lists, for the same reason as homophones. Before homophones, which only know words that sound like what is written. | no |
-| 9 | `homophone` | Correct a syllable that sounds right but is misspelt here. | After the word lists, because it judges a syllable by its neighbours, and reads them better once they have their usual spelling. | no |
-| 10 | `grammar` | Find a verb or a particle that does not suit the words around it. | After the passes that correct spellings, because it only knows verbs that are spelt right; before particles, which agree with the verb before them. | no |
-| 11 | `particle` | Give a particle the form the syllable before it calls for. | Last, because it depends on the final letter of the syllable before, which every other pass can change. | no |
+| 8 | `misspelling` | Find a word that is nearly always written with another letter. | After the word lists, which know more about the words they have. Before the passes that use a model, because it needs none. | no |
+| 9 | `look-alike` | Find a letter that was taken for another one that looks like it. | After the word lists, for the same reason as homophones. Before homophones, which only know words that sound like what is written. | no |
+| 10 | `homophone` | Correct a syllable that sounds right but is misspelt here. | After the word lists, because it judges a syllable by its neighbours, and reads them better once they have their usual spelling. | no |
+| 11 | `grammar` | Find a verb or a particle that does not suit the words around it. | After the passes that correct spellings, because it only knows verbs that are spelt right; before particles, which agree with the verb before them. | no |
+| 12 | `particle` | Give a particle the form the syllable before it calls for. | Last, because it depends on the final letter of the syllable before, which every other pass can change. | no |
 
 ## `visarga`
 
@@ -118,6 +119,15 @@ Retired:
 | --- | --- | --- |
 | `VAR-0880` | སོས་དལ → སོས་གདལ | backwards: སོས་གདལ is the archaic form (Monlam) and never occurs in BoCorpus; see ARC-0157 |
 
+## `misspelling`
+
+Find a word that is nearly always written with another letter.
+
+| Id | Rule | Example | Status | Source | Note |
+| --- | --- | --- | --- | --- | --- |
+| `MIS-WORD` | this word is nearly always written with another letter | བྱུང་ཆུབ → བྱང་ཆུབ | suggestion |  |  |
+| `MIS-SANSKRIT` | a Sanskrit syllable that is nearly always written with another letter | ངྷརྨ → དྷརྨ | suggestion |  |  |
+
 ## `look-alike`
 
 Find a letter that was taken for another one that looks like it.
@@ -159,6 +169,11 @@ Find a verb or a particle that does not suit the words around it.
 | `GRA-LA-BRTEN` | བརྟེན takes ལ | དེ་ལས་བརྟེན → དེ་ལ་བརྟེན | suggestion |  |  |
 | `GRA-LAS-DAS` | འདས, to go beyond, takes ལས | མྱ་ངན་ལ་འདས → མྱ་ངན་ལས་འདས | suggestion |  |  |
 | `GRA-BRLABS` | བརླབས takes the agentive | བྱིན་གྱི་བརླབས → བྱིན་གྱིས་བརླབས | suggestion |  |  |
+| `GRA-ZHING` | after this verb, "and" is ཅིང or ཤིང | གསུངས་ཞིང → གསུངས་ཤིང | suggestion |  | ཞིང is also a field or a realm, so it is only for verbs that nearly always have ཅིང or ཤིང. |
+| `GRA-CASE` | this verb nearly always has the agentive before it | ལྷ་རྣམས་ཀྱི་བསྐོར་བ → ལྷ་རྣམས་ཀྱིས་བསྐོར་བ | suggestion |  |  |
+| `GRA-PA` | after this word, པ or བ is the other one | གུས་བར་བྱས → གུས་པར་བྱས | suggestion |  |  |
+| `GRA-WISH` | a wish with མཛོད, ཤོག or གྱུར་ཅིག takes པར or བར | རྒྱས་པ་མཛོད → རྒྱས་པར་མཛོད | suggestion |  |  |
+| `GRA-CES` | after a shad too, ཅེས or ཞེས agrees with the word before | རྒྱལ་ལོ། །ཅེས → རྒྱལ་ལོ། །ཞེས | suggestion |  |  |
 
 ## `particle`
 

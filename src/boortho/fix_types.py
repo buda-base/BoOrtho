@@ -162,6 +162,12 @@ def fix_lookalikes(
     )
 
 
+def fix_misspellings(text: str, disable: Iterable[str] = ()) -> NormalizationResult:
+    """Find words that are nearly always written with another letter; equal to
+    `normalize(text, types=["misspelling"])`. They are only suggested."""
+    return normalize(text, types=["misspelling"], disable=disable)
+
+
 def fix_grammar(text: str, disable: Iterable[str] = ()) -> NormalizationResult:
     """Find verbs and particles that do not suit the words around them; equal to
     `normalize(text, types=["grammar"])`. They are only suggested."""

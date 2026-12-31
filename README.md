@@ -45,10 +45,11 @@ wrote, always in this order:
 | 5 | `old-tibetan` | writes Old Tibetan spellings the classical way | no |
 | 6 | `archaic` | replaces archaic words by their modern form | yes |
 | 7 | `variant-spelling` | replaces a variant spelling by the familiar one | yes |
-| 8 | `look-alike` | finds a letter taken for another that looks like it | no |
-| 9 | `homophone` | corrects a syllable that sounds right but is misspelt | no |
-| 10 | `grammar` | finds a verb or a particle that does not suit the words around it | no |
-| 11 | `particle` | gives a particle the form the syllable before calls for | no |
+| 8 | `misspelling` | finds a word that is nearly always written with another letter | no |
+| 9 | `look-alike` | finds a letter taken for another that looks like it | no |
+| 10 | `homophone` | corrects a syllable that sounds right but is misspelt | no |
+| 11 | `grammar` | finds a verb or a particle that does not suit the words around it | no |
+| 12 | `particle` | gives a particle the form the syllable before calls for | no |
 
 You choose the passes, never their order. [docs/rules.md](docs/rules.md) says
 why each one runs where it does, and lists the rules.
@@ -71,8 +72,8 @@ Only ask for `old-tibetan` on a text that has Old Tibetan spellings:
 ```
 
 `fix_visarga`, `fix_abbreviations`, `fix_tshegs`, `fix_parallels`, `fix_old_tibetan`,
-`fix_archaic`, `fix_variants`, `fix_lookalikes`, `fix_homophones`, `fix_grammar` and
-`fix_particles` each run one pass.
+`fix_archaic`, `fix_variants`, `fix_misspellings`, `fix_lookalikes`, `fix_homophones`,
+`fix_grammar` and `fix_particles` each run one pass.
 
 ### Visarga and terma shad
 
@@ -187,6 +188,22 @@ It changes about 1 correct syllable in 1,000, and is less reliable on technical
 texts, medical ones for example. See
 [ADR 5](docs/adr/0005-a-model-corrects-homophones.md).
 
+### Misspelt words
+
+The `misspelling` pass has a table of words that a corpus nearly always writes with
+another letter, and of Sanskrit syllables where ང and ད, or ན and ཎ, were confused:
+
+```python
+>>> from boortho import fix_misspellings
+>>> [(c.source, c.target) for c in fix_misspellings("བྱུང་ཆུབ་དང་སརྦ་མདྒ་ལཾ།").change_log]
+[('བྱུང་ཆུབ', 'བྱང་ཆུབ'), ('མདྒ', 'མངྒ')]
+
+```
+
+It needs no model, and only suggests. The table can be made again from your own corpus
+and word lists with `scripts/build_misspellings.py`. See
+[ADR 12](docs/adr/0012-tables-of-words-that-are-nearly-always-written-one-way.md).
+
 ### Grammar
 
 The `grammar` pass finds a verb in a form that the words around it do not take, such
@@ -204,6 +221,11 @@ authors do not agree on the tenses of every verb. A verb is only suggested when 
 dictionaries and a corpus agree on it. The table can be made again from your own
 corpus with `scripts/build_verb_forms.py`. See
 [ADR 11](docs/adr/0011-verbs-agree-with-their-construction.md).
+
+It also knows which form a particle nearly always has beside a given word (གུས་པ, not
+གུས་བ; གསུངས་ཤིང, not གསུངས་ཞིང), and that ཅེས or ཞེས still agrees with the word before when
+there is a shad between them. That table is made with `scripts/build_neighbours.py`. See
+[ADR 12](docs/adr/0012-tables-of-words-that-are-nearly-always-written-one-way.md).
 
 ### Metre
 

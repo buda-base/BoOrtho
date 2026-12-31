@@ -18,6 +18,7 @@ PARALLEL = "parallel"
 OLD_TIBETAN = "old-tibetan"
 ARCHAIC = "archaic"
 VARIANT_SPELLING = "variant-spelling"
+MISSPELLING = "misspelling"
 LOOKALIKE = "look-alike"
 HOMOPHONE = "homophone"
 GRAMMAR = "grammar"
@@ -115,6 +116,17 @@ PASSES = (
         default=True,
         summary="Replace a variant spelling by the familiar one.",
         why_here="After the passes that can produce a variant spelling.",
+    ),
+    PassSpec(
+        MISSPELLING,
+        "MIS",
+        has_lexicon=False,
+        default=False,
+        summary="Find a word that is nearly always written with another letter.",
+        why_here=(
+            "After the word lists, which know more about the words they have. Before "
+            "the passes that use a model, because it needs none."
+        ),
     ),
     PassSpec(
         LOOKALIKE,
