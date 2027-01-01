@@ -38,12 +38,14 @@ from boortho.order import (
     PARTICLE,
     PASS_ORDER,
     PASSES,
+    PUNCTUATION,
     TSHEGS,
     VISARGA,
     in_pass_order,
 )
 from boortho.lookalikes import LOOKALIKE_RULE
 from boortho.parallels import PARALLEL_RULE
+from boortho.punctuation import PUNCTUATION_RULES
 from boortho.rules import PARTICLE_RULES, VOWEL_SIGNS, ParticleRule
 from boortho.tshegs import TSHEG_RULES
 from boortho.visarga import VISARGA_RULES
@@ -259,6 +261,21 @@ def _metre_rules() -> list[Rule]:
     ]
 
 
+def _punctuation_rules() -> list[Rule]:
+    return [
+        Rule(
+            id=rule.id,
+            replacement_type=PUNCTUATION,
+            status=ACTIVE if rule.status == APPLIED else SUGGESTION,
+            source=rule.source.replace("\n", "⏎"),
+            target=rule.target.replace("\n", "⏎"),
+            description=rule.description,
+            note=rule.note,
+        )
+        for rule in PUNCTUATION_RULES
+    ]
+
+
 def _retired_rules() -> list[Rule]:
     resource = files("boortho") / "lexicons" / "retired.tsv"
     types = {spec.id_prefix: spec.name for spec in PASSES}
@@ -301,6 +318,8 @@ def _catalogue() -> dict[str, Rule]:
         if spec.name == PARTICLE:
             found += _particle_rules()
             found += _metre_rules()
+        if spec.name == PUNCTUATION:
+            found += _punctuation_rules()
     found += _retired_rules()
     catalogue = {rule.id: rule for rule in found}
     if len(catalogue) != len(found):

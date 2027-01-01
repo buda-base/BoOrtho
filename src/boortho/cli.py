@@ -23,6 +23,7 @@ from boortho.model_files import ModelUnavailable
 from boortho.normalize import normalize
 from boortho.order import DEFAULT_TYPES, PASS_ORDER, REPLACEMENT_TYPES
 from boortho.particle_preview import particle_preview
+from boortho.punctuation import KEEP, LAYOUTS
 from boortho.rules import GROUPS
 from boortho.segment import SegmenterUnavailableError, default_segmenter
 from boortho.word_lists import WORD_LISTS
@@ -133,6 +134,7 @@ def _run_normalize(args: argparse.Namespace) -> int:
             word_lists=_word_lists(args),
             from_ocr=args.from_ocr,
             passages=args.passages,
+            layout=args.layout,
         )
     except (
         OSError,
@@ -198,6 +200,15 @@ def _add_normalize(subparsers: argparse._SubParsersAction) -> None:
         help=(
             "the text comes out of OCR: the tsheg pass applies what it is sure of, "
             "instead of only suggesting it"
+        ),
+    )
+    parser.add_argument(
+        "--layout",
+        choices=LAYOUTS,
+        default=KEEP,
+        help=(
+            "what the punctuation pass does with line breaks: keep them, join the lines "
+            "as on a pecha, or start a new line for each line of verse (default: keep)"
         ),
     )
     parser.add_argument(
