@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 from collections.abc import Iterable
 
+from boortho.context import ContextModel
 from boortho.homophones import SpellingModel
 from boortho.lexicon import LexiconPath
 from boortho.lookalikes import SyllableModel
@@ -172,3 +173,19 @@ def fix_grammar(text: str, disable: Iterable[str] = ()) -> NormalizationResult:
     """Find verbs and particles that do not suit the words around them; equal to
     `normalize(text, types=["grammar"])`. They are only suggested."""
     return normalize(text, types=["grammar"], disable=disable)
+
+
+def fix_context(
+    text: str,
+    disable: Iterable[str] = (),
+    context_model: ContextModel | None = None,
+) -> NormalizationResult:
+    """Find syllables that do not belong where they stand; equal to
+    `normalize(text, types=["context"])`.
+
+    They are only suggested. Needs the `context` extra and access to its model, unless
+    `context_model` is given.
+    """
+    return normalize(
+        text, types=["context"], disable=disable, context_model=context_model
+    )

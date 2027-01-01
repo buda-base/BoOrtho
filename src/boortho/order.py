@@ -21,6 +21,7 @@ VARIANT_SPELLING = "variant-spelling"
 MISSPELLING = "misspelling"
 LOOKALIKE = "look-alike"
 HOMOPHONE = "homophone"
+CONTEXT = "context"
 GRAMMAR = "grammar"
 PARTICLE = "particle"
 
@@ -148,6 +149,17 @@ PASSES = (
         why_here=(
             "After the word lists, because it judges a syllable by its neighbours, "
             "and reads them better once they have their usual spelling."
+        ),
+    ),
+    PassSpec(
+        CONTEXT,
+        "CTX",
+        has_lexicon=False,
+        default=False,
+        summary="Find a syllable that is well spelt but does not belong where it stands.",
+        why_here=(
+            "After the passes that look for one kind of mistake, because it reads the "
+            "whole passage and does so better once the others have corrected it."
         ),
     ),
     PassSpec(

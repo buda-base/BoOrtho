@@ -51,6 +51,12 @@ look-alikes = [
     "huggingface_hub",
     "kenlm",
 ]
+# The same for the context pass. Its model is private for now.
+context = [
+    "huggingface_hub",
+    "numpy",
+    "onnxruntime",
+]
 # The parallel pass. It has no model: it reads an index of your own corpus.
 parallels = [
     "numpy",

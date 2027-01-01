@@ -14,6 +14,7 @@ from functools import partial
 
 from boortho.canonical import canonicalize
 from boortho.changelog import SUGGESTED, ChangeRecord
+from boortho.context import ContextModel, context_proposals
 from boortho.grammar import grammar_proposals
 from boortho.homophones import SpellingModel, homophone_proposals
 from boortho.lexicon import LexiconPath, lexicons_for, load_lexicon
@@ -23,6 +24,7 @@ from boortho.misspellings import misspelling_proposals
 from boortho.old_tibetan import OLD_TIBETAN_RULES, OldTibetanRule, rewritten
 from boortho.lookalikes import SyllableModel, lookalike_proposals
 from boortho.order import (
+    CONTEXT,
     DEFAULT_TYPES,
     GRAMMAR,
     HOMOPHONE,
@@ -94,6 +96,8 @@ class Normalizer:
 
     `syllable_model` is the same for the look-alike pass (see `boortho.lookalikes`).
 
+    `context_model` is the same for the context pass (see `boortho.context`).
+
     `passages` is what the parallel pass compares the text with: an index of your own
     corpus, or its directory (see `boortho.passage_index`). That pass has no default
     and needs it.
@@ -118,6 +122,7 @@ class Normalizer:
         from_ocr: bool = False,
         syllable_model: SyllableModel | None = None,
         passages: Passages | str | os.PathLike[str] | None = None,
+        context_model: ContextModel | None = None,
     ) -> None:
         self.types = in_pass_order(types)
         self._segmenter = segmenter
@@ -125,6 +130,7 @@ class Normalizer:
         self._tsheg_model = tsheg_model
         self._from_ocr = from_ocr
         self._syllable_model = syllable_model
+        self._context_model = context_model
         self._passages = self._open_passages(passages)
         self._protect = protect
         self._groups = resolve_groups(groups)
@@ -208,6 +214,8 @@ class Normalizer:
             return [partial(misspelling_proposals, disabled=self._disabled)]
         if name == LOOKALIKE:
             return [self._lookalike_proposals]
+        if name == CONTEXT:
+            return [self._context_proposals]
         rounds: list[Round] = [
             partial(syllable_proposals, rule=rule, final_sa=self._final_sa)
             for rule in self._coded_rules(name)
@@ -259,6 +267,13 @@ class Normalizer:
 
             self._syllable_model = load()
         return lookalike_proposals(text, self._syllable_model, self._disabled)
+
+    def _context_proposals(self, text: str) -> list[Proposal]:
+        if self._context_model is None:
+            from boortho.context_model import load
+
+            self._context_model = load()
+        return context_proposals(text, self._context_model, self._disabled)
 
     def _homophone_proposals(self, text: str) -> list[Proposal]:
         if self._spelling_model is None:

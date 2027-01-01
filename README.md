@@ -48,8 +48,9 @@ wrote, always in this order:
 | 8 | `misspelling` | finds a word that is nearly always written with another letter | no |
 | 9 | `look-alike` | finds a letter taken for another that looks like it | no |
 | 10 | `homophone` | corrects a syllable that sounds right but is misspelt | no |
-| 11 | `grammar` | finds a verb or a particle that does not suit the words around it | no |
-| 12 | `particle` | gives a particle the form the syllable before calls for | no |
+| 11 | `context` | finds a syllable that is well spelt but does not belong where it stands | no |
+| 12 | `grammar` | finds a verb or a particle that does not suit the words around it | no |
+| 13 | `particle` | gives a particle the form the syllable before calls for | no |
 
 You choose the passes, never their order. [docs/rules.md](docs/rules.md) says
 why each one runs where it does, and lists the rules.
@@ -73,7 +74,7 @@ Only ask for `old-tibetan` on a text that has Old Tibetan spellings:
 
 `fix_visarga`, `fix_abbreviations`, `fix_tshegs`, `fix_parallels`, `fix_old_tibetan`,
 `fix_archaic`, `fix_variants`, `fix_misspellings`, `fix_lookalikes`, `fix_homophones`,
-`fix_grammar` and `fix_particles` each run one pass.
+`fix_context`, `fix_grammar` and `fix_particles` each run one pass.
 
 ### Visarga and terma shad
 
@@ -188,6 +189,24 @@ It changes about 1 correct syllable in 1,000, and is less reliable on technical
 texts, medical ones for example. See
 [ADR 5](docs/adr/0005-a-model-corrects-homophones.md).
 
+### Syllables that do not belong
+
+The `context` pass asks a model that reads 512 syllables at once, on both sides, whether
+each syllable belongs where it stands. It compares what is written with near letters, other
+forms of the same verb and other case particles, so it finds some of what the other passes
+look for one by one, and some of what they all miss:
+
+```bash
+pip install "boortho[context] @ git+https://github.com/WeBuddhist/BoOrtho.git"
+```
+
+The model is private for now: you need access to it on Hugging Face, and `hf auth login`.
+Without it, give your own as `context_model`.
+
+Give it whole texts: line by line it finds less than half as much. It only ever suggests,
+and a little under half of what it finds is what a reviewer wrote. See
+[ADR 13](docs/adr/0013-a-model-reads-the-whole-passage.md).
+
 ### Misspelt words
 
 The `misspelling` pass has a table of words that a corpus nearly always writes with
@@ -263,6 +282,7 @@ Everything BoOrtho consults can be extended, replaced or switched off:
 | apply the sure tsheg changes to an OCR text | `from_ocr=True` |
 | use another model for tshegs | `tsheg_model=...` (see `boortho.tshegs`) |
 | choose the texts to compare with | `passages="my-index"` (see `boortho.passage_index`) |
+| use another model for the context pass | `context_model=...` (see `boortho.context`) |
 | use another model for look-alikes | `syllable_model=...` (see `boortho.lookalikes`) |
 | use another model for homophones | `spelling_model=...` (see `boortho.homophones`) |
 

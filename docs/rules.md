@@ -28,8 +28,9 @@ a persistent id. `record.rule_id` in the change log gives the id;
 | 8 | `misspelling` | Find a word that is nearly always written with another letter. | After the word lists, which know more about the words they have. Before the passes that use a model, because it needs none. | no |
 | 9 | `look-alike` | Find a letter that was taken for another one that looks like it. | After the word lists, for the same reason as homophones. Before homophones, which only know words that sound like what is written. | no |
 | 10 | `homophone` | Correct a syllable that sounds right but is misspelt here. | After the word lists, because it judges a syllable by its neighbours, and reads them better once they have their usual spelling. | no |
-| 11 | `grammar` | Find a verb or a particle that does not suit the words around it. | After the passes that correct spellings, because it only knows verbs that are spelt right; before particles, which agree with the verb before them. | no |
-| 12 | `particle` | Give a particle the form the syllable before it calls for. | Last, because it depends on the final letter of the syllable before, which every other pass can change. | no |
+| 11 | `context` | Find a syllable that is well spelt but does not belong where it stands. | After the passes that look for one kind of mistake, because it reads the whole passage and does so better once the others have corrected it. | no |
+| 12 | `grammar` | Find a verb or a particle that does not suit the words around it. | After the passes that correct spellings, because it only knows verbs that are spelt right; before particles, which agree with the verb before them. | no |
+| 13 | `particle` | Give a particle the form the syllable before it calls for. | Last, because it depends on the final letter of the syllable before, which every other pass can change. | no |
 
 ## `visarga`
 
@@ -145,6 +146,14 @@ Correct a syllable that sounds right but is misspelt here.
 | --- | --- | --- | --- | --- | --- |
 | `HOM-SAME` | another spelling of exactly the same sound fits far better here | བརྟན → བསྟན | active |  | Decided by a model from the context. The margin is 3.9 (log10). |
 | `HOM-CLOSE` | a spelling that differs by tone, aspiration, nasalization or vowel length fits far better here | གང → ཁང | suggestion |  | Decided by a model from the context. The margin is 5 (log10). |
+
+## `context`
+
+Find a syllable that is well spelt but does not belong where it stands.
+
+| Id | Rule | Example | Status | Source | Note |
+| --- | --- | --- | --- | --- | --- |
+| `CTX-SYLLABLE` | another spelling fits the whole passage far better | མངུན → མདུན | suggestion |  | Decided by a model from the context. The margin is 1.5 (log10). |
 
 ## `grammar`
 

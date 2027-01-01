@@ -21,6 +21,7 @@ from functools import lru_cache
 from importlib.resources import files
 
 from boortho.changelog import APPLIED
+from boortho.context import CONTEXT_RULE
 from boortho.lexicon import load_bundled_lexicon
 from boortho.lexicon_format import read_lexicon_file, read_rows
 from boortho.grammar import GRAMMAR_RULES
@@ -29,6 +30,7 @@ from boortho.misspellings import MISSPELLING_RULES
 from boortho.old_tibetan import OLD_TIBETAN_RULES
 from boortho.metre import METRE_RULES
 from boortho.order import (
+    CONTEXT,
     GRAMMAR,
     HOMOPHONE,
     OLD_TIBETAN,
@@ -214,6 +216,21 @@ def _lookalike_rules() -> list[Rule]:
     ]
 
 
+def _context_rules() -> list[Rule]:
+    rule = CONTEXT_RULE
+    return [
+        Rule(
+            id=rule.id,
+            replacement_type=CONTEXT,
+            status=SUGGESTION,
+            source=rule.source,
+            target=rule.target,
+            description=rule.description,
+            note=rule.note,
+        )
+    ]
+
+
 def _example(rule: ParticleRule) -> str:
     letter = rule.letters[0]
     return f"པ{letter}" if letter in VOWEL_SIGNS else letter
@@ -296,6 +313,8 @@ def _catalogue() -> dict[str, Rule]:
             found += _lookalike_rules()
         if spec.name == HOMOPHONE:
             found += _homophone_rules()
+        if spec.name == CONTEXT:
+            found += _context_rules()
         if spec.name == GRAMMAR:
             found += _grammar_rules()
         if spec.name == PARTICLE:
