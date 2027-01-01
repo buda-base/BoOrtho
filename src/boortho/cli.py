@@ -135,6 +135,7 @@ def _run_normalize(args: argparse.Namespace) -> int:
             from_ocr=args.from_ocr,
             passages=args.passages,
             layout=args.layout,
+            ga_with_vowels=args.ga_with_vowels,
         )
     except (
         OSError,
@@ -200,6 +201,14 @@ def _add_normalize(subparsers: argparse._SubParsersAction) -> None:
         help=(
             "the text comes out of OCR: the tsheg pass applies what it is sure of, "
             "instead of only suggesting it"
+        ),
+    )
+    parser.add_argument(
+        "--ga-with-vowels",
+        action="store_true",
+        help=(
+            "the punctuation pass treats a final གི, གུ, གེ or གོ as it does ག, which "
+            "takes the place of a shad"
         ),
     )
     parser.add_argument(

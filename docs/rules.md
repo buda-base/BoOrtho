@@ -245,6 +245,7 @@ Write shads, tshegs, spaces and line breaks the way modern editions do.
 | `PUN-VISARGA` | no tsheg after a visarga | ཨཱཿ་ཧཱུྃ། → ཨཱཿཧཱུྃ། | active |  |  |
 | `PUN-SPACE` | one space after a shad and between two, none before the first or after the second | བཀྲ་ཤིས །།བདེ་ལེགས། → བཀྲ་ཤིས། །བདེ་ལེགས། | active |  |  |
 | `PUN-GA` | a final ཀ or ག without a vowel sign takes the place of the first shad | བདག། ། → བདག ། | active |  |  |
+| `PUN-GA-VOWEL` | a final གི, གུ, གེ or གོ takes the place of the first shad, as ག does | འདི་ཡི་གི། དེ། → འདི་ཡི་གི དེ། | active |  | Only with `ga_with_vowels`: editions are divided. |
 | `PUN-VERSE-GA` | a line of verse that ends with ག has ` །` where the lines around it end with ། ། | ཐོབ་པར་ཤོག → ཐོབ་པར་ཤོག ། | active |  |  |
 | `PUN-VERSE-SHAD` | a line of verse has two shads where the four lines around it, or three, have them | གསལ། → གསལ། ། | suggestion |  | Prose can also have clauses of the same length, so a reader decides. |
 | `PUN-PROSE-SHAD` | in prose, one shad is enough inside a sentence | བཀྲ་ཤིས་པ་དང་། །བདེ་ལེགས། → བཀྲ་ཤིས་པ་དང་། བདེ་ལེགས། | suggestion |  | Two shads here are often a short or uneven verse, so a reader decides. |

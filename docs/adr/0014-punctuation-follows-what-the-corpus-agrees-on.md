@@ -22,7 +22,7 @@ texts, 603 million characters) decides, and where it is divided the text is left
 | bare ག, two shads | `ག །` 265,000, `ག། །` 900 | `ག །` |
 | bare ག, one shad | `ག` 19,200, `ག།` 4,600 | `ག` |
 | bare ཀ | `ཀ །` 4,500, `ཀ། །` 400 | as ག |
-| ག with ི ེ ོ | the shad is written in 70% | left alone |
+| ག with ི ེ ོ | the shad is written in 70% | left alone, or as ག with `ga_with_vowels` |
 | ཤ | divided | left alone |
 | ང before ༔ | `ང༔` 95,000, `ང་༔` 10,500; the other way round in one modern edition | left alone |
 | space after one shad | 95% | added |
@@ -31,7 +31,9 @@ texts, 603 million characters) decides, and where it is divided the text is left
 **In verse, ག takes ` །` where the lines around it end with `། །`** (`PUN-VERSE-GA`). Such a
 line, with two or more neighbours of its length that end so, has ` །` in 98% of 109,000
 cases. This is the mark that is most often forgotten, since
-the shad seems to be there already.
+the shad seems to be there already. The rule repeats until nothing changes: where several
+lines in a row end with ག, each waits for the one beside it. In the prayer book below this
+finds 15 lines more than the 355 of the first time. The 98% was measured without it.
 
 The same test for the other letters (`PUN-VERSE-SHAD`) is only a suggestion. Prose that
 lists things also has clauses of one length.
@@ -65,7 +67,7 @@ Each break is a change in the log like any other.
 - botok removes every ༄༅ after the first, and every ༈. In a collection of texts these say
   where each one starts.
 - It makes `།། །།` into `། །`.
-- It drops the shad after ག with a vowel sign, and after ཤ.
+- It drops the shad after ག with a vowel sign (here an option), and after ཤ.
 - It does not see that a line of verse lacks its ` །`.
 - It can join lines, but not make them.
 

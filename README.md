@@ -252,6 +252,15 @@ editions have them, and gives ག its shad at the end of a line of verse:
 In prose it writes one shad at the end of a sentence inside a text, and keeps two at the
 end of a text or a chapter. To keep two everywhere, use `disable=["PUN-SENTENCE-SHAD"]`.
 
+A final ག takes the place of a shad: `བདག` before a space has one, `བདག །` has two. Editions
+are divided on གི, གུ, གེ and གོ, so these are left as they are unless you ask for the same:
+
+```python
+>>> fix_punctuation("འདི་ཡི་གི། དེ་ཡི་གི། །", ga_with_vowels=True).text
+'འདི་ཡི་གི དེ་ཡི་གི །'
+
+```
+
 `layout` says what to do with line breaks: `"keep"` them (the default), write one
 `"continuous"` text as on a pecha, or use `"modern"` lines, where each line of verse, each
 text and each section starts a new one and prose stays one paragraph:
@@ -266,8 +275,8 @@ text and each section starts a new one and prose stays one paragraph:
 
 ```
 
-On the command line this is `boortho normalize --types punctuation --layout modern`. Both
-layouts join the lines of the text first, so keep the line breaks of a text that already has
+On the command line this is `boortho normalize --types punctuation --layout modern`, with
+`--ga-with-vowels` for the other option. Both layouts join the lines of the text first, so keep the line breaks of a text that already has
 modern ones. No letter is ever changed. See
 [ADR 14](docs/adr/0014-punctuation-follows-what-the-corpus-agrees-on.md).
 

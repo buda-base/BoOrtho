@@ -89,6 +89,40 @@ def test_ga_inside_a_verse_in_running_text():
     assert fixed(lines) == lines.replace("མིག ", "མིག །")
 
 
+def test_several_lines_in_a_row_that_end_with_ga():
+    line = "གྲོང་པའི་བུ་མོ་གཉིས་ཀྱིས་"
+    right = LINES + "\n" + "\n".join([line + "ཆུ་ལེན་ཅིག །"] * 3)
+    text = right.replace("ཅིག །", "ཅིག")
+    assert fixed(text) == right
+    assert ids(text) == ["PUN-VERSE-GA"] * 3
+
+
+@pytest.mark.parametrize(
+    "written, right",
+    [
+        ("འདི་ཡི་གི། དེ།", "འདི་ཡི་གི དེ།"),
+        ("འདི་ཡི་གི།དེ།", "འདི་ཡི་གི དེ།"),
+        ("འདི་ཡི་གེ།", "འདི་ཡི་གེ"),
+        ("བཀྲ་ཤིས་འགོ། །", "བཀྲ་ཤིས་འགོ །"),
+        ("ཡི་གེའི། དེ།", "ཡི་གེའི། དེ།"),  # does not end with the vowel of ག
+        ("སྒོ། དེ།", "སྒོ། དེ།"),
+        ("བདག། དེ།", "བདག དེ།"),
+    ],
+)
+def test_ga_with_a_vowel_sign_is_an_option(written, right):
+    assert fix_punctuation(written, ga_with_vowels=True).text == right
+    assert fix_punctuation(right, ga_with_vowels=True).text == right
+
+
+@pytest.mark.parametrize("layout", ["keep", "continuous", "modern"])
+def test_a_line_that_ends_with_ga_and_a_vowel_sign(layout):
+    text = (LINES if layout != "continuous" else VERSE).replace("པར་ཤོག །", "པའི་འགོ །")
+    missing = text.removesuffix(" །")
+    assert "PUN-VERSE-GA" not in ids(missing, layout)
+    assert fix_punctuation(missing, layout, ga_with_vowels=True).text == text
+    assert fix_punctuation(text, layout, ga_with_vowels=True).text == text
+
+
 def test_ga_is_left_alone_where_the_lines_have_one_shad():
     text = LINES.replace("། །", "།").removesuffix(" །")
     assert fixed(text) == text
@@ -196,7 +230,8 @@ def test_an_unknown_layout_is_an_error():
 def test_the_examples_are_what_the_rules_do(rule):
     if rule.id.startswith("PUN-VERSE"):
         return  # they need the lines around them: tested above
-    changes = fix_punctuation(rule.source, layout="modern").change_log
-    assert rule.id in [c.rule_id for c in changes]
+    vowels = rule.id == "PUN-GA-VOWEL"
+    result = fix_punctuation(rule.source, layout="modern", ga_with_vowels=vowels)
+    assert rule.id in [c.rule_id for c in result.change_log]
     if rule.status != SUGGESTED:
-        assert fixed(rule.source, "modern") == rule.target
+        assert result.text == rule.target

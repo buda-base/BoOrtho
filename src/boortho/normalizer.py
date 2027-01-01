@@ -101,7 +101,8 @@ class Normalizer:
     and needs it.
 
     `layout` is what the punctuation pass does with line breaks: "keep" them,
-    "continuous" or "modern" (see `boortho.punctuation`).
+    "continuous" or "modern" (see `boortho.punctuation`). With `ga_with_vowels` that
+    pass treats a final གི, གུ, གེ or གོ as it does ག, which takes the place of a shad.
 
     `from_ocr` says that the text comes out of OCR. The tsheg pass then applies the
     changes it is sure of, instead of only suggesting them.
@@ -124,6 +125,7 @@ class Normalizer:
         syllable_model: SyllableModel | None = None,
         passages: Passages | str | os.PathLike[str] | None = None,
         layout: str = KEEP,
+        ga_with_vowels: bool = False,
     ) -> None:
         self.types = in_pass_order(types)
         self._segmenter = segmenter
@@ -152,7 +154,9 @@ class Normalizer:
                 for path in as_paths(lexicons.get(name)):
                     user_ids.update(entry.id for entry in load_lexicon(path).entries)
         self._check_disabled(user_ids)
-        self._punctuation = punctuation_rounds(layout, self._disabled)
+        self._punctuation = punctuation_rounds(
+            layout, self._disabled, ga_with_vowels
+        )
 
         word_lists = dict(word_lists or {})
         check_names(word_lists)

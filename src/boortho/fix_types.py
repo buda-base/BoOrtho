@@ -176,12 +176,23 @@ def fix_grammar(text: str, disable: Iterable[str] = ()) -> NormalizationResult:
 
 
 def fix_punctuation(
-    text: str, layout: str = KEEP, disable: Iterable[str] = ()
+    text: str,
+    layout: str = KEEP,
+    disable: Iterable[str] = (),
+    ga_with_vowels: bool = False,
 ) -> NormalizationResult:
     """Write the punctuation the modern way; equal to
     `normalize(text, types=["punctuation"], layout=layout)`.
 
     `layout` is "keep" (the line breaks stay), "continuous" (the lines are joined, as on a
     pecha) or "modern" (a new line for each line of verse, each text and each section).
+
+    A final ག takes the place of a shad. With `ga_with_vowels`, གི, གུ, གེ and གོ do too.
     """
-    return normalize(text, types=["punctuation"], disable=disable, layout=layout)
+    return normalize(
+        text,
+        types=["punctuation"],
+        disable=disable,
+        layout=layout,
+        ga_with_vowels=ga_with_vowels,
+    )

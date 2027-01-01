@@ -7,7 +7,8 @@ Modern editions agree on most of it, and a large corpus shows where (docs/adr/00
 - no tsheg before a shad, except after ང (ང་།);
 - a space after one shad, and between two (། །), but none after the second;
 - a final ཀ or ག takes the place of the first shad: བདག །, and བདག alone for one shad.
-  With a vowel sign (གི, གོ) both ways are common, and the text is left as it is;
+  With a vowel sign (གི, གོ) both ways are common, and the text is left as it is, unless
+  `ga_with_vowels` asks for the same as after བདག;
 - each line of a verse ends the same way. So where the lines around it end with ། །, one
   that ends with ག has ` །`, which is the mark that is most often forgotten;
 - ༄༅། ། opens a text. In the middle of a sentence it is the head mark of a folio.
@@ -30,7 +31,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Collection, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 
 from boortho.changelog import APPLIED, SUGGESTED, RuleRef
@@ -48,6 +49,7 @@ _VOWEL = "\u0f71-\u0f7e\u0f80-\u0f84"
 _SPACE = " \u00a0"
 _TSHEG = "་༌"
 _HEAD = "༄༅༆"
+_GA_VOWEL = "ག[ིེོུ]"
 
 
 @dataclass(frozen=True)
@@ -131,6 +133,14 @@ GA = PunctuationRule(
     "བདག །",
     "a final ཀ or ག without a vowel sign takes the place of the first shad",
 )
+GA_VOWEL = PunctuationRule(
+    "PUN-GA-VOWEL",
+    APPLIED,
+    "འདི་ཡི་གི། དེ།",
+    "འདི་ཡི་གི དེ།",
+    "a final གི, གུ, གེ or གོ takes the place of the first shad, as ག does",
+    "Only with `ga_with_vowels`: editions are divided.",
+)
 VERSE_GA = PunctuationRule(
     "PUN-VERSE-GA",
     APPLIED,
@@ -187,6 +197,7 @@ PUNCTUATION_RULES = (
     VISARGA,
     SPACE,
     GA,
+    GA_VOWEL,
     VERSE_GA,
     VERSE_SHAD,
     PROSE_SHAD,
@@ -197,25 +208,32 @@ PUNCTUATION_RULES = (
 
 
 def punctuation_rounds(
-    layout: str = KEEP, disabled: Collection[str] = frozenset()
+    layout: str = KEEP,
+    disabled: Collection[str] = frozenset(),
+    ga_with_vowels: bool = False,
 ) -> list[Round]:
-    """The rules, in the order they run. Each reads what the one before it wrote."""
+    """The rules, in the order they run. Each reads what the one before it wrote.
+
+    `ga_with_vowels`: གི, གུ, གེ and གོ take the place of a shad too."""
     if layout not in LAYOUTS:
         raise ValueError(f"unknown layout {layout!r}; choose from {', '.join(LAYOUTS)}")
+    ends = _GA_OR_VOWEL if ga_with_vowels else _GA_ONLY
     rounds: list[tuple[PunctuationRule, Round]] = [
         (rule, _each(rule, pattern, change)) for rule, pattern, change in _PATTERNS
     ]
+    if ga_with_vowels:
+        rounds.append((GA_VOWEL, _each(GA_VOWEL, _GA_VOWEL_SHAD, _without_first_shad)))
     rounds += [
-        (VERSE_GA, _verse_ga),
-        (VERSE_SHAD, _verse_shads),
-        (PROSE_SHAD, partial(_prose_shads, sentence=False)),
-        (SENTENCE_SHAD, partial(_prose_shads, sentence=True)),
-        _END_GA_ROUND,
+        (VERSE_GA, partial(_verse_ga, ends=ends)),
+        (VERSE_SHAD, partial(_verse_shads, ends=ends)),
+        (PROSE_SHAD, partial(_prose_shads, sentence=False, ends=ends)),
+        (SENTENCE_SHAD, partial(_prose_shads, sentence=True, ends=ends)),
+        (END_GA, _each(END_GA, ends.before_end, lambda m: m[1] + " ། །།")),
     ]
     if layout != KEEP:
-        rounds.insert(0, (JOIN, _each(JOIN, _LINE_BREAK, _joined(layout))))
+        rounds.insert(0, (JOIN, _each(JOIN, _LINE_BREAK, _joined(layout, ends))))
     if layout == MODERN:
-        rounds.append((BREAK, _breaks))
+        rounds.append((BREAK, partial(_breaks, ends=ends)))
     return [run for rule, run in rounds if rule.id not in disabled]
 
 
@@ -242,13 +260,14 @@ _LINE_BREAK = (
 )
 
 
-def _joined(layout: str) -> _Change:
+def _joined(layout: str, ends: _Ends) -> _Change:
     def join(m: re.Match[str]) -> str:
         last = m[0][0]
         if last in _TSHEG:
             return last
-        if layout == MODERN and re.match(f"[{_LETTER}]", last) and last not in "ཀག":
-            return m[0]  # a title without a shad
+        if layout == MODERN and re.match(f"[{_LETTER}]", last):
+            if not ends.drops(m.string, m.start() + 1):
+                return m[0]  # a title without a shad
         return last + " "
 
     return join
@@ -322,11 +341,34 @@ _PATTERNS: tuple[tuple[PunctuationRule, str, _Change], ...] = (
     ),
 )
 
-# ག and two shads, at the end of a text: nothing follows, or the opening of another.
-_END_GA_ROUND = (
-    END_GA,
-    _each(END_GA, rf"ག །།(?=\s*(?:\Z|[{_HEAD}༈]))", lambda m: "ག ། །།"),
+_GA_VOWEL_SHAD = (
+    rf"({_GA_VOWEL})།([{_SPACE}]?།)?(?![{_SPACE}]*།)(?=([{_LETTER}])?)"
 )
+
+
+class _Ends:
+    """The endings that take the place of a shad, and the patterns that need them.
+
+    After one of them, a space or the end of the line is one shad, and ` །` is two."""
+
+    def __init__(self, *endings: str) -> None:
+        behind = "|".join(f"(?<={ending})" for ending in endings)
+        self._behind = re.compile(behind)
+        self.marks = re.compile(rf"[་༌]?\s*[།༔](?:\s*[།༔])*|(?:{behind})(?=\s|\Z)")
+        self.two_shads = re.compile(
+            f"།[{_SPACE}]*།[{_SPACE}]*|(?:{behind})[{_SPACE}]+།[{_SPACE}]*"
+        )
+        # ག and two shads, at the end of a text: nothing follows, or another opens.
+        last = "|".join(ending for ending in endings if ending != "ཀ")
+        self.before_end = rf"({last}) །།(?=\s*(?:\Z|[{_HEAD}༈]))"
+
+    def drops(self, text: str, at: int) -> bool:
+        """Whether one of them ends at `at`."""
+        return self._behind.match(text, at) is not None
+
+
+_GA_ONLY = _Ends("ཀ", "ག")
+_GA_OR_VOWEL = _Ends("ཀ", "ག", _GA_VOWEL)
 
 
 @dataclass(frozen=True)
@@ -337,7 +379,7 @@ class Clause:
     stop: int
     shads: int  # with the one that ག took the place of
     terma: bool  # ༔
-    drops: bool  # ends with ཀ or ག
+    drops: bool  # ends with ཀ or ག, which take the place of a shad
     opens: bool  # has ༄༅ or ༈ before it
     title: bool  # ends with བཞུགས་སོ
     language: bool  # རྒྱ་གར་སྐད་དུ, before the title in Sanskrit
@@ -347,17 +389,14 @@ class Clause:
         return self.line.off(length) == 0
 
 
-_MARKS = re.compile(r"[་༌]?\s*[།༔](?:\s*[།༔])*|(?<=[ཀག])(?=\s|\Z)")
-
-
-def clauses(text: str) -> list[Clause]:
+def clauses(text: str, ends: _Ends = _GA_ONLY) -> list[Clause]:
     """The clauses of `text`, in text order."""
     found, start = [], 0
-    for m in _MARKS.finditer(text):
+    for m in ends.marks.finditer(text):
         line = line_of(text, start, m.start())
         if line is None:
             continue
-        drops = text[m.start() - 1] in "ཀག"
+        drops = ends.drops(text, m.start())
         # གི །: the shad was dropped after a vowel sign too.
         taken = drops or re.search(f"[ཀགཤ][{_VOWEL}]*[{_SPACE}]+།$", text[start : m.end()])
         words = [text[a:b] for a, b in line.syllables]
@@ -393,21 +432,29 @@ def _around(found: Sequence[Clause], i: int) -> list[tuple[int, Clause]]:
     ]
 
 
-def _verse_ga(text: str) -> list[Proposal]:
-    found, proposals = clauses(text), []
-    for i, clause in enumerate(found):
-        if not clause.drops or clause.shads != 1:
-            continue
-        near = _around(found, i)
-        doubles = [away for away, other in near if other.shads == 2]
-        if len(doubles) >= 2 and 1 in doubles:
-            at = clause.line.end
-            proposals.append(_mark(VERSE_GA, text, at - 1, text[at - 1] + " །"))
-    return proposals
+def _verse_ga(text: str, ends: _Ends = _GA_ONLY) -> list[Proposal]:
+    """Repeated until nothing changes: where several lines in a row end with ག, the first
+    one that gets its shad is what tells the next."""
+    found, marked = clauses(text, ends), set()
+    changed = True
+    while changed:
+        changed = False
+        for i, clause in enumerate(found):
+            if not clause.drops or clause.shads != 1:
+                continue
+            near = _around(found, i)
+            doubles = [away for away, other in near if other.shads == 2]
+            if len(doubles) >= 2 and 1 in doubles:
+                found[i] = replace(clause, shads=2)
+                marked.add(clause.line.end)
+                changed = True
+    return [
+        _mark(VERSE_GA, text, at - 1, text[at - 1] + " །") for at in sorted(marked)
+    ]
 
 
-def _verse_shads(text: str) -> list[Proposal]:
-    found, proposals = clauses(text), []
+def _verse_shads(text: str, ends: _Ends = _GA_ONLY) -> list[Proposal]:
+    found, proposals = clauses(text, ends), []
     for i, clause in enumerate(found):
         if clause.drops or clause.shads != 1:
             continue
@@ -439,12 +486,11 @@ def _ends_text(words: Sequence[str], following: str) -> bool:
     return words[-1].endswith("འོ") and any(w.startswith("ལེའུ") for w in words)
 
 
-_TWO_SHADS = re.compile(f"།[{_SPACE}]*།[{_SPACE}]*|(?<=[ཀག])[{_SPACE}]+།[{_SPACE}]*")
-
-
-def _prose_shads(text: str, sentence: bool) -> list[Proposal]:
+def _prose_shads(
+    text: str, sentence: bool, ends: _Ends = _GA_ONLY
+) -> list[Proposal]:
     """One shad for two in prose, at the end of sentences or elsewhere."""
-    found, proposals = clauses(text), []
+    found, proposals = clauses(text, ends), []
     lines = verse(found)
     for i, (clause, after) in enumerate(zip(found, found[1:])):
         if i in lines or clause.shads != 2 or clause.terma or not clause.tibetan:
@@ -461,7 +507,7 @@ def _prose_shads(text: str, sentence: bool) -> list[Proposal]:
             continue
         if _ends_sentence(words) != sentence:
             continue
-        m = _TWO_SHADS.search(text, clause.line.end)
+        m = ends.two_shads.search(text, clause.line.end)
         if m is None or m.start() > clause.line.end + 1:
             continue
         if re.match(r"\r?\n\s*\n", text[m.end() :]):
@@ -507,8 +553,8 @@ def verse(found: Sequence[Clause]) -> set[int]:
     return lines
 
 
-def _breaks(text: str) -> list[Proposal]:
-    found = clauses(text)
+def _breaks(text: str, ends: _Ends = _GA_ONLY) -> list[Proposal]:
+    found = clauses(text, ends)
     lines = verse(found)
     proposals = []
     for i, (clause, after) in enumerate(zip(found, found[1:])):

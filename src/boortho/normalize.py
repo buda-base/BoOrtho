@@ -33,6 +33,7 @@ def normalize(
     syllable_model: SyllableModel | None = None,
     passages: Passages | str | os.PathLike[str] | None = None,
     layout: str = KEEP,
+    ga_with_vowels: bool = False,
 ) -> NormalizationResult:
     """Normalize a Tibetan text.
 
@@ -65,4 +66,5 @@ def normalize(
         syllable_model=syllable_model,
         passages=passages,
         layout=layout,
+        ga_with_vowels=ga_with_vowels,
     ).normalize(text)
