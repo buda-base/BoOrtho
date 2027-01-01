@@ -36,7 +36,13 @@ the shad seems to be there already.
 The same test for the other letters (`PUN-VERSE-SHAD`) is only a suggestion. Prose that
 lists things also has clauses of one length.
 
-**What is the author's or the editor's choice is not touched**: one shad or two in prose, ༔,
+**In prose, one shad ends a sentence inside a text** (`PUN-SENTENCE-SHAD`), and two stay at
+the end of a title, a chapter or a text. This is the convention we chose, not what every
+edition does: the prayer book below mostly keeps two after སོ, ངོ or འོ. So the rule has an id
+of its own and can be switched off. Two shads in the middle of a sentence are only reported
+(`PUN-PROSE-SHAD`): there they are often a verse too short or too uneven to be recognised.
+
+**What is the author's or the editor's choice is not touched**: ༔,
 ༈, `།། །།` at the end of a section, and the ༄༅ that opens a text.
 
 **Line breaks are changed only on request** (`layout`):
@@ -73,6 +79,4 @@ Each break is a change in the log like any other.
 
 ## Left out
 
-- **Writing one shad for two in prose**, as many modern books do. It is a house style, and
-  the book above has both.
 - **The non-breaking space inside `། །`**, which belongs to the page layout.

@@ -26,7 +26,9 @@ TSHEG = "་"
 # A line of verse ends with a shad (་། །, ༎, ༑), or with ༔ in treasure texts. A new
 # line in the file says nothing: it is often only the end of the scribe's line.
 _LINE_END = re.compile("[།༎༏༐༑༔༴]")
-_SYLLABLE = re.compile("[ༀཀ-ྼ༹]+")
+# ༵ and ༷ stand under the letters of a name, and are no part of its spelling.
+_SYLLABLE = re.compile("[ༀཀ-ྼ༹༵༷]+")
+_EMPHASIS = re.compile("[༵༷]")
 
 SHORTEST, LONGEST = 5, 25  # syllables in a line of verse
 
@@ -83,7 +85,7 @@ def line_of(text: str, start: int, end: int) -> Line | None:
     syllables = tuple(m.span() for m in _SYLLABLE.finditer(text, start, end))
     if not syllables:
         return None
-    most = sum(1 + _more(text[a:b]) for a, b in syllables)
+    most = sum(1 + _more(_EMPHASIS.sub("", text[a:b])) for a, b in syllables)
     return Line(start, end, syllables, most)
 
 

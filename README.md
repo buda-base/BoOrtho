@@ -249,6 +249,9 @@ editions have them, and gives ག its shad at the end of a line of verse:
 
 ```
 
+In prose it writes one shad at the end of a sentence inside a text, and keeps two at the
+end of a text or a chapter. To keep two everywhere, use `disable=["PUN-SENTENCE-SHAD"]`.
+
 `layout` says what to do with line breaks: `"keep"` them (the default), write one
 `"continuous"` text as on a pecha, or use `"modern"` lines, where each line of verse, each
 text and each section starts a new one and prose stays one paragraph:

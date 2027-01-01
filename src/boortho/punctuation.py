@@ -12,7 +12,10 @@ Modern editions agree on most of it, and a large corpus shows where (docs/adr/00
   that ends with ག has ` །`, which is the mark that is most often forgotten;
 - ༄༅། ། opens a text. In the middle of a sentence it is the head mark of a folio.
 
-What a text means is not touched: one shad or two in prose, ༔ in treasure texts, ༈, and
+- two shads (། །) are for verse and for the end of a title, a chapter or a text. At the end
+  of a sentence inside prose there is one.
+
+What a text means is not touched: ༔ in treasure texts, ༈, and
 །། །། at the end of a section stay as they are.
 
 `layout` says what to do with line breaks:
@@ -28,6 +31,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
+from functools import partial
 
 from boortho.changelog import APPLIED, SUGGESTED, RuleRef
 from boortho.metre import LONGEST, SHORTEST, Line, line_of
@@ -142,6 +146,22 @@ VERSE_SHAD = PunctuationRule(
     "a line of verse has two shads where the four lines around it, or three, have them",
     "Prose can also have clauses of the same length, so a reader decides.",
 )
+PROSE_SHAD = PunctuationRule(
+    "PUN-PROSE-SHAD",
+    SUGGESTED,
+    "བཀྲ་ཤིས་པ་དང་། །བདེ་ལེགས།",
+    "བཀྲ་ཤིས་པ་དང་། བདེ་ལེགས།",
+    "in prose, one shad is enough inside a sentence",
+    "Two shads here are often a short or uneven verse, so a reader decides.",
+)
+SENTENCE_SHAD = PunctuationRule(
+    "PUN-SENTENCE-SHAD",
+    APPLIED,
+    "བཀྲ་ཤིས་སོ། །བདེ་ལེགས།",
+    "བཀྲ་ཤིས་སོ། བདེ་ལེགས།",
+    "in prose, one shad is enough at the end of a sentence (སོ, ངོ, འོ...)",
+    "Not in verse, nor at the end of a title, a chapter or a text. Some editions keep two.",
+)
 END_GA = PunctuationRule(
     "PUN-END-GA",
     SUGGESTED,
@@ -169,6 +189,8 @@ PUNCTUATION_RULES = (
     GA,
     VERSE_GA,
     VERSE_SHAD,
+    PROSE_SHAD,
+    SENTENCE_SHAD,
     END_GA,
     BREAK,
 )
@@ -183,7 +205,13 @@ def punctuation_rounds(
     rounds: list[tuple[PunctuationRule, Round]] = [
         (rule, _each(rule, pattern, change)) for rule, pattern, change in _PATTERNS
     ]
-    rounds += [(VERSE_GA, _verse_ga), (VERSE_SHAD, _verse_shads), _END_GA_ROUND]
+    rounds += [
+        (VERSE_GA, _verse_ga),
+        (VERSE_SHAD, _verse_shads),
+        (PROSE_SHAD, partial(_prose_shads, sentence=False)),
+        (SENTENCE_SHAD, partial(_prose_shads, sentence=True)),
+        _END_GA_ROUND,
+    ]
     if layout != KEEP:
         rounds.insert(0, (JOIN, _each(JOIN, _LINE_BREAK, _joined(layout))))
     if layout == MODERN:
@@ -386,6 +414,64 @@ def _verse_shads(text: str) -> list[Proposal]:
         near = _around(found, i)
         if len(near) >= 3 and all(other.shads == 2 for _, other in near):
             proposals.append(_mark(VERSE_SHAD, text, clause.stop - 1, "། །"))
+    return proposals
+
+
+_CLOSING = re.compile("དགེའོ|མངྒ|མངྒ་ལཾ|སརྦ|ཤུབྷཾ|ཤུ")  # the good wishes after a text
+
+
+def _ends_sentence(words: Sequence[str]) -> bool:
+    """Whether the last word is the final particle: སོ after ས, but not the མོ of ཕག་མོ."""
+    last = words[-1]
+    if last.endswith("འོ"):
+        return True
+    if len(words) < 2 or len(last) != 2 or last[1] != "ོ":
+        return False
+    return last == "ཏོ" or words[-2].endswith(last[0])
+
+
+def _ends_text(words: Sequence[str], following: str) -> bool:
+    """Whether a chapter or a text ends here."""
+    if words[-1] == "དགེའོ" or words[-2:] == ["རྫོགས", "སོ"]:
+        return True
+    if _CLOSING.fullmatch(following):
+        return True
+    return words[-1].endswith("འོ") and any(w.startswith("ལེའུ") for w in words)
+
+
+_TWO_SHADS = re.compile(f"།[{_SPACE}]*།[{_SPACE}]*|(?<=[ཀག])[{_SPACE}]+།[{_SPACE}]*")
+
+
+def _prose_shads(text: str, sentence: bool) -> list[Proposal]:
+    """One shad for two in prose, at the end of sentences or elsewhere."""
+    found, proposals = clauses(text), []
+    lines = verse(found)
+    for i, (clause, after) in enumerate(zip(found, found[1:])):
+        if i in lines or clause.shads != 2 or clause.terma or not clause.tibetan:
+            continue
+        if clause.opens or clause.title or after.opens:
+            continue
+        words = [text[a:b] for a, b in clause.line.syllables]
+        if _ends_text(words, text[slice(*after.line.syllables[0])]):
+            continue
+        # A verse too short or too uneven to be sure of.
+        if {i - 1, i + 1} & lines and len(clause.line) <= 15:
+            continue
+        if any(other.shads == 2 for _, other in _around(found, i)):
+            continue
+        if _ends_sentence(words) != sentence:
+            continue
+        m = _TWO_SHADS.search(text, clause.line.end)
+        if m is None or m.start() > clause.line.end + 1:
+            continue
+        if re.match(r"\r?\n\s*\n", text[m.end() :]):
+            continue  # the end of a section
+        mark = "།" if m[0][0] == "།" else ""
+        space = "" if text[m.end() : m.end() + 1] in ("\r", "\n") else " "
+        rule = SENTENCE_SHAD if sentence else PROSE_SHAD
+        proposals.append(
+            Proposal(m.start(), m.end(), m[0], mark + space, rule.status, rule.ref)
+        )
     return proposals
 
 

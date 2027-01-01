@@ -34,12 +34,13 @@ def ids(text, layout="keep"):
         ("ཨཱཿ་ཧཱུྃ།", "ཨཱཿཧཱུྃ།", "PUN-VISARGA"),
         ("བཀྲ་ཤིས །", "བཀྲ་ཤིས།", "PUN-SPACE"),
         ("བཀྲ་ཤིས།བདེ་ལེགས།", "བཀྲ་ཤིས། བདེ་ལེགས།", "PUN-SPACE"),
-        ("བཀྲ་ཤིས།།བདེ་ལེགས།", "བཀྲ་ཤིས། །བདེ་ལེགས།", "PUN-SPACE"),
-        ("བཀྲ་ཤིས། ། བདེ་ལེགས།", "བཀྲ་ཤིས། །བདེ་ལེགས།", "PUN-SPACE"),
+        ("བཀྲ་ཤིས།།", "བཀྲ་ཤིས། །", "PUN-SPACE"),
+        ("བཀྲ་ཤིས། །  ༄༅། །ན།", "བཀྲ་ཤིས། ། ༄༅། །ན།", "PUN-SPACE"),
         ("བཀྲ་ཤིས༔བདེ་ལེགས༔", "བཀྲ་ཤིས༔ བདེ་ལེགས༔", "PUN-SPACE"),
         ("བཀྲ་ ཤིས།", "བཀྲ་ཤིས།", "PUN-SPACE"),
         ("བཀྲ་ཤིས།།།།", "བཀྲ་ཤིས།། །།", "PUN-SPACE"),
-        ("བདག། །དེ།", "བདག །དེ།", "PUN-GA"),
+        ("བདག། །", "བདག །", "PUN-GA"),
+        ("བཀྲ་ཤིས་སོ། །དེ་ནས།", "བཀྲ་ཤིས་སོ། དེ་ནས།", "PUN-SENTENCE-SHAD"),
         ("བདག། དེ།", "བདག དེ།", "PUN-GA"),
         ("བདག།", "བདག", "PUN-GA"),
         ("བརྟན་༄༅། །པར།", "བརྟན་པར།", "PUN-FOLIO"),
@@ -58,6 +59,10 @@ def test_each_rule(written, right, rule):
         "བཀྲ་ཤིས། བདེ་ལེགས། །དེ་དང་། །།",
         "བདག །དེ། བདག དེ།",  # ག has taken the place of the shad
         "འདི་ཡི་གི །དེ། འདི་ཡི་གི། །དེ།",  # with a vowel sign, both are written
+        "རྡོ་རྗེ་ཕག་མོ།",
+        "རྫོགས་སོ། །དེ་ནས།",  # two shads at the end of a text
+        "བྱའོ། །དགེའོ། །དགེའོ། །",
+        "ལེའུ་དང་པོའོ། །གཉིས་པ་ནི།",
         "ལྔ། རྟགས། བདུན།",  # not a ང that ends a syllable
         "བཀྲ་ཤིས༔ བདེ་ལེགས༔",
         "བཀྲ་་་ཤིས།",  # words left out
@@ -92,6 +97,16 @@ def test_ga_is_left_alone_where_the_lines_have_one_shad():
 def test_ga_is_left_alone_in_prose():
     text = "དེ་ནས་བདག་གིས་སྨྲས་པ། །འདི་ནི་བདག་གི་ཡིན་པར་ཤོག ཅེས་སོ། །"
     assert fixed(text) == text
+
+
+def test_two_shads_inside_a_sentence_are_only_suggested():
+    [change] = fix_punctuation("དེ་ནས་སྨྲས་པ། །འདི་ནི།").change_log
+    assert (change.rule_id, change.status) == ("PUN-PROSE-SHAD", SUGGESTED)
+
+
+def test_the_marks_under_a_name_do_not_hide_a_verse():
+    text = LINES.replace("བདག་ནི", "བད༵ག་ནི༵")
+    assert ids(text) == []
 
 
 def test_a_missing_second_shad_is_only_suggested():
@@ -129,7 +144,7 @@ def test_modern_gives_each_line_of_verse_a_line():
 
 
 def test_modern_keeps_prose_together():
-    text = "དེ་ནས་རྒྱལ་པོ་དེ་\nསོང་ངོ་། །བློན་པོ་རྣམས་ཀྱིས་ཀྱང་རྗེས་སུ་\nའབྲངས་སོ། །"
+    text = "དེ་ནས་རྒྱལ་པོ་དེ་\nསོང་ངོ་། བློན་པོ་རྣམས་ཀྱིས་ཀྱང་རྗེས་སུ་\nའབྲངས་སོ། །"
     assert fixed(text, "modern") == text.replace("\n", "")
 
 
