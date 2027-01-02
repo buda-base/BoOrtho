@@ -53,8 +53,18 @@ NOT_ONLY_VERBS = frozenset(
     "རྟེན གསུང གོས རྟག རེས རྗེས གྲངས རྟགས རྒྱ ཐོག སེམས ལོས མཛོད འཁོར གཡོགས ཟུང རྩི ལྟས "
     "འགོ ཆད སྐུ ཆུ ཟླ རྩོལ ཁྲིད སྒྲོན འཚལ ལས ན ས ཁ ཚེ བུ མ ང ཡོ མདོ ནས ལན མན".split()
 )
-# Rows that proofreaders rejected.
-REJECTED = {("GRA-GSOL", "སྐྱེད"), ("GRA-GSOL", "བསྐྱེད")}
+# Forms of a verb that are mostly another word where the verb would be: མི་བཅུ is ten
+# people, རང་བཞིན nature. Their count says nothing of the verb, so none is suggested.
+NEVER_RIGHT = frozenset("རང སུམ བཅུ གཟུགས གོ གནང བླག".split())
+# Nothing is suggested for these. The corpus and proofreaders disagree on the first
+# two, and the others have another meaning there: བྱིན་རློབས་ནུས, ཡིད་མི་ཁོག, མི་ལོངས.
+REJECTED = {
+    ("GRA-GSOL", "སྐྱེད"),
+    ("GRA-GSOL", "བསྐྱེད"),
+    ("GRA-NUS", "རློབས"),
+    ("GRA-MI", "ཁོག"),
+    ("GRA-MI", "ལོངས"),
+}
 
 OTHER_PARTICLE = {"ལ": "ལས", "ལས": "ལ", "གྱིས": "གྱི"}
 
@@ -132,7 +142,8 @@ class Lexicon:
                 right = [
                     (counts[rule.id, other], other)
                     for other, sure in others.items()
-                    if any(self.tenses[other][t] >= KNOWN for t in sure & {*rule.tenses})
+                    if other not in NEVER_RIGHT
+                    and any(self.tenses[other][t] >= KNOWN for t in sure & {*rule.tenses})
                 ]
                 times, best = max(right, default=(0, ""))
                 if times >= max(SEEN, RATIO * counts[rule.id, form]):

@@ -243,7 +243,8 @@ It needs no model and no other library. It only ever suggests: dictionaries and
 authors do not agree on the tenses of every verb. A verb is only suggested when the
 dictionaries and a corpus agree on it. The table can be made again from your own
 corpus with `scripts/build_verb_forms.py`. See
-[ADR 11](docs/adr/0011-verbs-agree-with-their-construction.md).
+[ADR 11](docs/adr/0011-verbs-agree-with-their-construction.md) and
+[ADR 15](docs/adr/0015-four-more-constructions-for-verbs.md).
 
 It also knows which form a particle nearly always has beside a given word (གུས་པ, not
 གུས་བ; གསུངས་ཤིང, not གསུངས་ཞིང; དེས་སྤང་བར་བྱ, not དེའི་སྤང་བར་བྱ), and that ཅེས or ཞེས still agrees with the word before when

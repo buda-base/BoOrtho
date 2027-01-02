@@ -128,6 +128,36 @@ GRAMMAR_RULES = (
         "པར་འགྱུར does not take the past of a verb that has no agent",
         "With an agent the past is right: བྱས་པར་འགྱུར, it will be as if it were done.",
     ),
+    GrammarRule(
+        "GRA-BZHIN",
+        (PRESENT,),
+        "བསྲེགས་བཞིན་པ",
+        "སྲེག་བཞིན་པ",
+        "བཞིན་པ, in the course of doing it, takes the present",
+        "Without པ, བཞིན is often \"like\": ལེགས་བྱས་བཞིན, like a good deed.",
+    ),
+    GrammarRule(
+        "GRA-JUG",
+        (PRESENT,),
+        "གཅད་དུ་འཇུག",
+        "གཅོད་དུ་འཇུག",
+        "དུ་འཇུག, to have it done, takes the present",
+    ),
+    GrammarRule(
+        "GRA-NUS",
+        (PRESENT, FUTURE),
+        "བསྒོམས་ནུས",
+        "བསྒོམ་ནུས",
+        "ནུས, to be able to, does not take the past",
+    ),
+    GrammarRule(
+        "GRA-MI",
+        (PRESENT, FUTURE),
+        "མི་བཏང་བར",
+        "མི་གཏོང་བར",
+        "མི, not, does not take the past",
+        "The negation may be what is wrong: for མི་གྲུབ་པ, མི་འགྲུབ་པ or མ་གྲུབ་པ.",
+    ),
     GrammarRule("GRA-LA-SOGS", (), "པ་ལས་སོགས", "པ་ལ་སོགས", "སོགས takes ལ"),
     GrammarRule("GRA-LA-BRTEN", (), "དེ་ལས་བརྟེན", "དེ་ལ་བརྟེན", "བརྟེན takes ལ"),
     GrammarRule(
@@ -181,6 +211,9 @@ _RULES = {rule.id: rule for rule in GRAMMAR_RULES}
 VERB_RULES = tuple(rule for rule in GRAMMAR_RULES if rule.tenses)
 
 _PA = ("པར", "བར")
+_PA_ENDINGS = ("པ", "པའི", "པར", "པས", "པའོ")
+# After these ནུས is a noun, power: ནུས་མཐུ, ནུས་ལྡན.
+_POWER = ("མཐུ", "ལྡན", "མ", "སྟོབས", "སྙིང", "ཉམས")
 _BYA = ("བྱ", "བྱའོ", "བྱའི", "བགྱི", "བགྱིའོ")
 _CIG = ("ཅིག", "ཞིག", "ཤིག")
 _DU = ("དུ", "ཏུ", "སུ")
@@ -218,11 +251,15 @@ def verb_rules(before: Sequence[str], after: Sequence[str]) -> Iterator[str]:
             yield "GRA-SHOG"
         elif verb == "འགྱུར" and near != "མ":
             yield "GRA-GYUR"
+        elif verb == "ནུས" and near != "མ":
+            yield "GRA-NUS"
     elif a in _DU:
         if b == "གསོལ":
             yield "GRA-GSOL"
         elif b in ("རུང", "མེད", "ཡོད") or (b, c) == ("མི", "རུང"):
             yield "GRA-RUNG"
+        elif b == "འཇུག":
+            yield "GRA-JUG"
     elif a in _CIG:
         if negated:
             yield "GRA-MA-CIG"
@@ -236,8 +273,15 @@ def verb_rules(before: Sequence[str], after: Sequence[str]) -> Iterator[str]:
         yield "GRA-THAG"
     elif a == "ཟིན":
         yield "GRA-ZIN"
+    elif a == "བཞིན" and b in _PA_ENDINGS:
+        yield "GRA-BZHIN"
+    elif a == "ནུས" and b not in _POWER:
+        yield "GRA-NUS"
     if negated and a in _AFTER_NOT:
         yield "GRA-MA"
+    # མི is also a person. And མི with ནས is for GRA-NAS alone: they ask for opposites.
+    if near == "མི" and far in _BEFORE_NOT and a != "ནས":
+        yield "GRA-MI"
 
 
 def particle_rule(

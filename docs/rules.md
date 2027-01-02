@@ -176,6 +176,10 @@ Find a verb or a particle that does not suit the words around it.
 | `GRA-MA` | མ before a verb that is not an order takes the past | མ་འཇིག་པའི → མ་ཞིག་པའི | suggestion |  |  |
 | `GRA-SHOG` | a wish with པར་ཤོག does not take the past | གྲུབ་པར་ཤོག → འགྲུབ་པར་ཤོག | suggestion |  |  |
 | `GRA-GYUR` | པར་འགྱུར does not take the past of a verb that has no agent | འགགས་པར་འགྱུར → འགག་པར་འགྱུར | suggestion |  | With an agent the past is right: བྱས་པར་འགྱུར, it will be as if it were done. |
+| `GRA-BZHIN` | བཞིན་པ, in the course of doing it, takes the present | བསྲེགས་བཞིན་པ → སྲེག་བཞིན་པ | suggestion |  | Without པ, བཞིན is often "like": ལེགས་བྱས་བཞིན, like a good deed. |
+| `GRA-JUG` | དུ་འཇུག, to have it done, takes the present | གཅད་དུ་འཇུག → གཅོད་དུ་འཇུག | suggestion |  |  |
+| `GRA-NUS` | ནུས, to be able to, does not take the past | བསྒོམས་ནུས → བསྒོམ་ནུས | suggestion |  |  |
+| `GRA-MI` | མི, not, does not take the past | མི་བཏང་བར → མི་གཏོང་བར | suggestion |  | The negation may be what is wrong: for མི་གྲུབ་པ, མི་འགྲུབ་པ or མ་གྲུབ་པ. |
 | `GRA-LA-SOGS` | སོགས takes ལ | པ་ལས་སོགས → པ་ལ་སོགས | suggestion |  |  |
 | `GRA-LA-BRTEN` | བརྟེན takes ལ | དེ་ལས་བརྟེན → དེ་ལ་བརྟེན | suggestion |  |  |
 | `GRA-LAS-DAS` | འདས, to go beyond, takes ལས | མྱ་ངན་ལ་འདས → མྱ་ངན་ལས་འདས | suggestion |  |  |

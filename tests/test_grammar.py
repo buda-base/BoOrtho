@@ -34,6 +34,13 @@ def test_every_example_is_found_and_its_correction_left_alone(rule):
         "གཏོར་མ་བྱིན་ནས།",  # མ is the end of a noun
         "ཕྲིན་ལས་སོགས།",  # and ལས a noun
         "བླང་། ནས།",  # another phrase
+        "ལེགས་བྱས་བཞིན་དུ།",  # like a good deed
+        "སྐྱེས་ནུས་མཐུ།",  # ནུས is a noun, power
+        "མ་བྱས་པར་ནུས་པ་མེད།",  # without having done it
+        "བྱིན་རློབས་ནུས་པ།",
+        "དགེ་བའི་མི་བྱུང་བའི།",  # མི is a person
+        "མི་བཅུས།",  # ten people
+        "མི་གྲུབ་ནས།",  # ནས asks for the past
         "",
         "abc",
     ],
@@ -45,6 +52,18 @@ def test_what_is_left_alone(text):
 def test_the_particle_follows_the_new_form():
     assert changes("བཅིངས་པར་བྱ།") == [("བཅིངས་པར", "བཅིང་བར", "GRA-BYA")]
     assert changes("སྐྱོབ་ཅིག") == [("སྐྱོབ་ཅིག", "སྐྱོབས་ཤིག", "GRA-CIG")]
+
+
+@pytest.mark.parametrize(
+    "source, target, rule_id",
+    [
+        ("བཀོད་པར་མི་ནུས།", "འགོད", "GRA-NUS"),
+        ("ཡང་མི་གྲུབ་པ།", "འགྲུབ", "GRA-MI"),
+        ("སྐྱེས་བཞིན་པའི།", "སྐྱེ", "GRA-BZHIN"),
+    ],
+)
+def test_other_places_of_the_same_constructions(source, target, rule_id):
+    assert [(new, rule) for _, new, rule in changes(source)] == [(target, rule_id)]
 
 
 def test_a_particle_that_need_not_change_is_left_out():

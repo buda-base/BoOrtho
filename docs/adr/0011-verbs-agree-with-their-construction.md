@@ -83,7 +83,8 @@ of them in no construction that decides the tense.
 
 - **པར་འགྱུར after the past of a verb with an agent.** བྱས་པར་འགྱུར is right in the sūtras: it
   will be as if it were done.
-- **མི before a past.** མི is also "person", and མི་གཡེངས is common.
+- **མི before a past.** མི is also "person", and མི་གཡེངས is common. Added since, with a guard:
+  see [ADR 15](0015-four-more-constructions-for-verbs.md).
 - **མཁན, པར་གྱུར, and བྱ or བྱེད right after the verb.** Too many good exceptions: in
   ལུང་བསྟན་བྱེད the first two syllables are a noun.
 - **Particles that the next word usually goes with**, found by counting. Most of them
