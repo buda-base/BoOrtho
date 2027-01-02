@@ -39,6 +39,17 @@ _REALM = frozenset(
 _VERBS_AFTER_BAR = frozenset(
     "བྱ བྱེད འགྱུར གྱུར ཤོག མཛོད བྱས བགྱི མཛད གསུངས བྱའོ".split()
 )
+# Before these, པ or བ is the first syllable of a word: བ་སྤུ, pores; བ་ལང, an ox; པ་ཚབ, a name.
+# Found in BoCorpus after a shad or a case particle, where the particle cannot be.
+_NOUNS = {
+    "བ": frozenset(
+        "ལང སྤུ སྤུས སྤུར གླང གཅིན གམ མོ མོས མོར མེན ཚྭ བླ དན མཁལ སྤྲུ ག "
+        "ཤ་ཀ ལེ་ཀ རུ་ར རི་ལུགས ཀུ་ལ ལིང ལིཾ ལིངྟ ལིནྟ ལིཾཏ ལི་ཏ".split()
+    ),
+    "བའི": frozenset("འོ་མ ལྕི་བ ལྕི་བས".split()),
+    "བས": frozenset("མཐའ མཐར པ པར པས".split()),  # the outskirts; to use up
+    "པ": frozenset("དན ཚབ གོར ཧོ ཏྲ ཊ ཎི རཾ ལཱ དྲ ཏི ཏ་ལ ཏོ་ལ ར་མ རི་ཝཱ".split()),
+}
 # Both པ and བ are right after these: they once ended in ད.
 _EITHER = frozenset("འགྱུར གྱུར བྱུང འབྱུང".split())
 _NOT_BEFORE_PA = _EITHER | {SHAD, *AGENTIVE, *GENITIVE}
@@ -68,8 +79,13 @@ def looks_at(words: Sequence[str], i: int) -> Iterator[tuple[str, str, str]]:
             yield WISH, near, "པར" if word.endswith("ར") else "པ"
         elif near in _NOT_BEFORE_PA or near.endswith("འི"):
             return
-        elif (word != "བར" or a in _VERBS_AFTER_BAR) and a != "དན":  # བ་དན, a banner
+        elif (word != "བར" or a in _VERBS_AFTER_BAR) and not _begins_noun(word, a, b):
             yield PA, near, "པ" if word in _BA else "བ"
+
+
+def _begins_noun(word: str, a: str, b: str) -> bool:
+    nouns = _NOUNS.get(word, frozenset())
+    return a.removesuffix("འི") in nouns or f"{a}་{b.removesuffix('འི')}" in nouns
 
 
 def _is_wish(a: str, b: str, c: str) -> bool:

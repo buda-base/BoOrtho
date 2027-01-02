@@ -38,6 +38,11 @@ where the consonants found together were counted.
   often, and none that often ends a noun.
 - **པ or བ** depends on the word: after ང, འ, ར and ལ both are found, and each word has its
   own. The table has the words that have one of them 50 times more often.
+- **པ and བ also begin words**: བ་སྤུ, pores; བ་ལང, an ox; བས་མཐའ, the outskirts; པ་ཚབ, a name.
+  After སངས་རྒྱས, བ་སྤུ is not the particle, and པ་སྤུ would be a mistake. After a shad or a case
+  particle the particle cannot be, so what follows པ or བ there shows these words. GRA-PA
+  leaves them alone: they were 1,294 of the 27,161 places it objected to in BoCorpus (5%).
+  Some need two syllables to be known: བ་ཤ་ཀ is a plant, but དག་བ་ཤ་སྟག should have པ.
 - **ཅེས and ཞེས agree across a shad.** After a vowel and a shad, BoCorpus has ཞེས 73% of the
   time, ཤེས 26% and ཅེས 1%. After ག or ད it has ཅེས 92% of the time. After ན, ར, ལ and བ it has both,
   so the rule says nothing there.
