@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Iterable, Mapping
 
+from boortho.context import ContextModel
 from boortho.homophones import SpellingModel
 from boortho.lookalikes import SyllableModel
 from boortho.normalizer import Normalizer, Paths
@@ -32,6 +33,7 @@ def normalize(
     from_ocr: bool = False,
     syllable_model: SyllableModel | None = None,
     passages: Passages | str | os.PathLike[str] | None = None,
+    context_model: ContextModel | None = None,
     layout: str = KEEP,
     ga_with_vowels: bool = False,
 ) -> NormalizationResult:
@@ -65,6 +67,7 @@ def normalize(
         from_ocr=from_ocr,
         syllable_model=syllable_model,
         passages=passages,
+        context_model=context_model,
         layout=layout,
         ga_with_vowels=ga_with_vowels,
     ).normalize(text)

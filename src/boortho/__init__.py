@@ -3,6 +3,7 @@
 from boortho.catalogue import ACTIVE, RETIRED, SUGGESTION, Rule, explain, rules
 from boortho.changelog import APPLIED, SUGGESTED, ChangeRecord, EntryRef, RuleRef
 from boortho.check import ERROR, WARNING, Finding, check_lexicons
+from boortho.context import Better, ContextModel
 from boortho.homophones import Judgement, Preferred, SpellingModel
 from boortho.lexicon import (
     LexiconError,
@@ -14,6 +15,7 @@ from boortho.fix_particles import fix_particles
 from boortho.fix_types import (
     fix_abbreviations,
     fix_archaic,
+    fix_context,
     fix_grammar,
     fix_homophones,
     fix_lookalikes,
@@ -62,7 +64,9 @@ __all__ = [
     "REPLACEMENT_TYPES",
     "SUGGESTED",
     "WARNING",
+    "Better",
     "ChangeRecord",
+    "ContextModel",
     "EntryRef",
     "Finding",
     "Judgement",
@@ -92,6 +96,7 @@ __all__ = [
     "find_matches",
     "fix_abbreviations",
     "fix_archaic",
+    "fix_context",
     "fix_homophones",
     "fix_lookalikes",
     "fix_misspellings",

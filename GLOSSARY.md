@@ -9,7 +9,7 @@ Rewriting a Tibetan text so each matched form is replaced by its target form, pr
 _Avoid_: Cleaning, correction, standardization
 
 **Replacement type**:
-One of the kinds of rewrite BoOrtho performs: `visarga`, `abbreviation`, `tsheg`, `parallel`, `old-tibetan`, `archaic`, `variant-spelling`, `misspelling`, `look-alike`, `homophone`, `grammar`, `particle` or `punctuation`. Each can be enabled or disabled independently.
+One of the kinds of rewrite BoOrtho performs: `visarga`, `abbreviation`, `tsheg`, `parallel`, `old-tibetan`, `archaic`, `variant-spelling`, `misspelling`, `look-alike`, `homophone`, `context`, `grammar`, `particle` or `punctuation`. Each can be enabled or disabled independently.
 _Avoid_: Mode, category
 
 **Pass**:
@@ -57,7 +57,7 @@ Another spelling of the same sound, where only the context says which one is rig
 _Avoid_: Variant spelling (there, both spellings are right)
 
 **Margin**:
-How much better the models find another spelling than the one in the text, as a log10. A homophone, look-alike or tsheg rule is only followed above its margin.
+How much better the models find another spelling than the one in the text, as a log10. A homophone, look-alike, context or tsheg rule is only followed above its margin.
 _Avoid_: Confidence, probability
 
 **Lost tsheg** / **Extra tsheg**:
