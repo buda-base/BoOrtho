@@ -241,3 +241,25 @@ def test_line_endings_in_the_output_file_are_unchanged(tmp_path):
 
     assert status == 0
     assert out.read_bytes() == "ག་ཁ།\r\nཁ་ག།\rག\n".encode("utf-8")
+
+
+def test_layout_option(tmp_path):
+    source = tmp_path / "in.txt"
+    source.write_text("བཀྲ་\nཤིས།\nབདེ་ལེགས།", encoding="utf-8")
+    out = tmp_path / "out.txt"
+    args = ["normalize", str(source), "-o", str(out), "--types", "punctuation"]
+
+    assert main([*args, "--layout", "continuous"]) == 0
+    assert out.read_text(encoding="utf-8") == "བཀྲ་ཤིས། བདེ་ལེགས།"
+    assert main(args) == 0
+    assert out.read_text(encoding="utf-8") == source.read_text(encoding="utf-8")
+
+
+def test_ga_with_vowels_option(tmp_path):
+    source = tmp_path / "in.txt"
+    source.write_text("འདི་ཡི་གི། དེ།", encoding="utf-8")
+    out = tmp_path / "out.txt"
+    args = ["normalize", str(source), "-o", str(out), "--types", "punctuation"]
+
+    assert main([*args, "--ga-with-vowels"]) == 0
+    assert out.read_text(encoding="utf-8") == "འདི་ཡི་གི དེ།"

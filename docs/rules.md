@@ -29,7 +29,8 @@ a persistent id. `record.rule_id` in the change log gives the id;
 | 9 | `look-alike` | Find a letter that was taken for another one that looks like it. | After the word lists, for the same reason as homophones. Before homophones, which only know words that sound like what is written. | no |
 | 10 | `homophone` | Correct a syllable that sounds right but is misspelt here. | After the word lists, because it judges a syllable by its neighbours, and reads them better once they have their usual spelling. | no |
 | 11 | `grammar` | Find a verb or a particle that does not suit the words around it. | After the passes that correct spellings, because it only knows verbs that are spelt right; before particles, which agree with the verb before them. | no |
-| 12 | `particle` | Give a particle the form the syllable before it calls for. | Last, because it depends on the final letter of the syllable before, which every other pass can change. | no |
+| 12 | `particle` | Give a particle the form the syllable before it calls for. | After every pass that changes spellings, because it depends on the final letter of the syllable before. | no |
+| 13 | `punctuation` | Write shads, tshegs, spaces and line breaks the way modern editions do. | Last, because which marks follow a syllable depends on its final letter, and where a line of verse ends depends on its number of syllables. | no |
 
 ## `visarga`
 
@@ -228,3 +229,26 @@ Give a particle the form the syllable before it calls for.
 | `PAR-MET-AGT-ATTACHED` | agentive: in a line of verse one syllable too long, -་ཡིས → -ས | པ་ཡིས → པས | suggestion | docs/corpus.md |  |
 | `PAR-MET-INC-SEPARATE` | inclusive: in a line of verse one syllable too short, -འང → -་ཡང | པའང → པ་ཡང | suggestion | docs/corpus.md |  |
 | `PAR-MET-INC-ATTACHED` | inclusive: in a line of verse one syllable too long, -་ཡང → -འང | པ་ཡང → པའང | suggestion | docs/corpus.md |  |
+
+## `punctuation`
+
+Write shads, tshegs, spaces and line breaks the way modern editions do.
+
+| Id | Rule | Example | Status | Source | Note |
+| --- | --- | --- | --- | --- | --- |
+| `PUN-JOIN` | a line that ends inside a sentence is joined to the next | བཀྲ་⏎ཤིས། → བཀྲ་ཤིས། | active |  | Only with layout continuous or modern. |
+| `PUN-FOLIO` | ༄༅། ། after a tsheg is the head mark of a folio, not the start of a text | བཀྲ་༄༅། །ཤིས། → བཀྲ་ཤིས། | active |  |  |
+| `PUN-SIGN` | the forms of the shad that pechas use (༑ ༎ ༏ ༐) are written ། | བཀྲ་ཤིས༑ → བཀྲ་ཤིས། | active |  |  |
+| `PUN-TSHEG` | a double tsheg, or a non-breaking one (༌), is written ་ | བཀྲ་་ཤིས། → བཀྲ་ཤིས། | active |  | Three or more stand for words left out, and are kept. |
+| `PUN-TSHEG-SHAD` | no tsheg before a shad, except after ང | བཀྲ་ཤིས་། → བཀྲ་ཤིས། | active |  |  |
+| `PUN-NGA` | a tsheg between ང and a shad, so that it is not read as ད | དང། → དང་། | active |  |  |
+| `PUN-VISARGA` | no tsheg after a visarga | ཨཱཿ་ཧཱུྃ། → ཨཱཿཧཱུྃ། | active |  |  |
+| `PUN-SPACE` | one space after a shad and between two, none before the first or after the second | བཀྲ་ཤིས །།བདེ་ལེགས། → བཀྲ་ཤིས། །བདེ་ལེགས། | active |  |  |
+| `PUN-GA` | a final ཀ or ག without a vowel sign takes the place of the first shad | བདག། ། → བདག ། | active |  |  |
+| `PUN-GA-VOWEL` | a final གི, གུ, གེ or གོ takes the place of the first shad, as ག does | འདི་ཡི་གི། དེ། → འདི་ཡི་གི དེ། | active |  | Only with `ga_with_vowels`: editions are divided. |
+| `PUN-VERSE-GA` | a line of verse that ends with ག has ` །` where the lines around it end with ། ། | ཐོབ་པར་ཤོག → ཐོབ་པར་ཤོག ། | active |  |  |
+| `PUN-VERSE-SHAD` | a line of verse has two shads where the four lines around it, or three, have them | གསལ། → གསལ། ། | suggestion |  | Prose can also have clauses of the same length, so a reader decides. |
+| `PUN-PROSE-SHAD` | in prose, one shad is enough inside a sentence | བཀྲ་ཤིས་པ་དང་། །བདེ་ལེགས། → བཀྲ་ཤིས་པ་དང་། བདེ་ལེགས། | suggestion |  | Two shads here are often a short or uneven verse, so a reader decides. |
+| `PUN-SENTENCE-SHAD` | in prose, one shad is enough at the end of a sentence (སོ, ངོ, འོ...) | བཀྲ་ཤིས་སོ། །བདེ་ལེགས། → བཀྲ་ཤིས་སོ། བདེ་ལེགས། | active |  | Not in verse, nor at the end of a title, a chapter or a text. Some editions keep two. |
+| `PUN-END-GA` | at the end of a text, ག takes the place of one of the four shads of །། །། | གྱུར་ཅིག །། → གྱུར་ཅིག ། །། | suggestion |  |  |
+| `PUN-BREAK` | a new line for each line of verse, each text and each section | བཞུགས་སོ། །ན་མོ། → བཞུགས་སོ། །⏎ན་མོ། | active |  | Only with layout modern. |

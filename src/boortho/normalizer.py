@@ -31,6 +31,7 @@ from boortho.order import (
     OLD_TIBETAN,
     PARALLEL,
     PARTICLE,
+    PUNCTUATION,
     REPLACEMENT_TYPES,
     TSHEGS,
     VISARGA,
@@ -47,6 +48,7 @@ from boortho.passes import (
     rewrite,
     syllable_proposals,
 )
+from boortho.punctuation import KEEP, punctuation_rounds
 from boortho.results import (
     LookupMatch,
     LookupResult,
@@ -98,6 +100,10 @@ class Normalizer:
     corpus, or its directory (see `boortho.passage_index`). That pass has no default
     and needs it.
 
+    `layout` is what the punctuation pass does with line breaks: "keep" them,
+    "continuous" or "modern" (see `boortho.punctuation`). With `ga_with_vowels` that
+    pass treats a final གི, གུ, གེ or གོ as it does ག, which takes the place of a shad.
+
     `from_ocr` says that the text comes out of OCR. The tsheg pass then applies the
     changes it is sure of, instead of only suggesting them.
     """
@@ -118,6 +124,8 @@ class Normalizer:
         from_ocr: bool = False,
         syllable_model: SyllableModel | None = None,
         passages: Passages | str | os.PathLike[str] | None = None,
+        layout: str = KEEP,
+        ga_with_vowels: bool = False,
     ) -> None:
         self.types = in_pass_order(types)
         self._segmenter = segmenter
@@ -146,6 +154,9 @@ class Normalizer:
                 for path in as_paths(lexicons.get(name)):
                     user_ids.update(entry.id for entry in load_lexicon(path).entries)
         self._check_disabled(user_ids)
+        self._punctuation = punctuation_rounds(
+            layout, self._disabled, ga_with_vowels
+        )
 
         word_lists = dict(word_lists or {})
         check_names(word_lists)
@@ -196,6 +207,8 @@ class Normalizer:
             ]
         if name == PARTICLE:
             return [self._particle_proposals]
+        if name == PUNCTUATION:
+            return self._punctuation
         if name == HOMOPHONE:
             return [self._homophone_proposals]
         if name == TSHEGS:

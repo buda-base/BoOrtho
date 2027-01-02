@@ -10,6 +10,7 @@ from boortho.lookalikes import SyllableModel
 from boortho.normalizer import Normalizer, Paths
 from boortho.order import DEFAULT_TYPES
 from boortho.parallels import Passages
+from boortho.punctuation import KEEP
 from boortho.results import NormalizationResult
 from boortho.segment import Segmenter
 from boortho.tshegs import TshegModel
@@ -31,6 +32,8 @@ def normalize(
     from_ocr: bool = False,
     syllable_model: SyllableModel | None = None,
     passages: Passages | str | os.PathLike[str] | None = None,
+    layout: str = KEEP,
+    ga_with_vowels: bool = False,
 ) -> NormalizationResult:
     """Normalize a Tibetan text.
 
@@ -62,4 +65,6 @@ def normalize(
         from_ocr=from_ocr,
         syllable_model=syllable_model,
         passages=passages,
+        layout=layout,
+        ga_with_vowels=ga_with_vowels,
     ).normalize(text)

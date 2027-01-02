@@ -26,7 +26,9 @@ TSHEG = "་"
 # A line of verse ends with a shad (་། །, ༎, ༑), or with ༔ in treasure texts. A new
 # line in the file says nothing: it is often only the end of the scribe's line.
 _LINE_END = re.compile("[།༎༏༐༑༔༴]")
-_SYLLABLE = re.compile("[ༀཀ-ྼ༹]+")
+# ༵ and ༷ stand under the letters of a name, and are no part of its spelling.
+_SYLLABLE = re.compile("[ༀཀ-ྼ༹༵༷]+")
+_EMPHASIS = re.compile("[༵༷]")
 
 SHORTEST, LONGEST = 5, 25  # syllables in a line of verse
 
@@ -71,12 +73,20 @@ def verse_lines(text: str) -> list[Line]:
     """The lines of `text` that have a syllable, in text order."""
     found, start = [], 0
     for end in [m.start() for m in _LINE_END.finditer(text)] + [len(text)]:
-        syllables = tuple(m.span() for m in _SYLLABLE.finditer(text, start, end))
-        if syllables:
-            most = sum(1 + _more(text[a:b]) for a, b in syllables)
-            found.append(Line(start, end, syllables, most))
+        line = line_of(text, start, end)
+        if line is not None:
+            found.append(line)
         start = end + 1
     return found
+
+
+def line_of(text: str, start: int, end: int) -> Line | None:
+    """`text[start:end]` as a line, if it has a syllable."""
+    syllables = tuple(m.span() for m in _SYLLABLE.finditer(text, start, end))
+    if not syllables:
+        return None
+    most = sum(1 + _more(_EMPHASIS.sub("", text[a:b])) for a, b in syllables)
+    return Line(start, end, syllables, most)
 
 
 def verse_length(lines: Sequence[Line], i: int) -> int | None:

@@ -23,6 +23,7 @@ LOOKALIKE = "look-alike"
 HOMOPHONE = "homophone"
 GRAMMAR = "grammar"
 PARTICLE = "particle"
+PUNCTUATION = "punctuation"
 
 
 @dataclass(frozen=True)
@@ -168,8 +169,19 @@ PASSES = (
         default=False,
         summary="Give a particle the form the syllable before it calls for.",
         why_here=(
-            "Last, because it depends on the final letter of the syllable "
-            "before, which every other pass can change."
+            "After every pass that changes spellings, because it depends on the final "
+            "letter of the syllable before."
+        ),
+    ),
+    PassSpec(
+        PUNCTUATION,
+        "PUN",
+        has_lexicon=False,
+        default=False,
+        summary="Write shads, tshegs, spaces and line breaks the way modern editions do.",
+        why_here=(
+            "Last, because which marks follow a syllable depends on its final letter, and "
+            "where a line of verse ends depends on its number of syllables."
         ),
     ),
 )

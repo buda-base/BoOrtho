@@ -19,6 +19,7 @@ from boortho.lexicon import LexiconPath
 from boortho.lookalikes import SyllableModel
 from boortho.normalize import NormalizationResult, normalize
 from boortho.parallels import Passages
+from boortho.punctuation import KEEP
 from boortho.segment import Segmenter
 from boortho.tshegs import TshegModel
 
@@ -172,3 +173,26 @@ def fix_grammar(text: str, disable: Iterable[str] = ()) -> NormalizationResult:
     """Find verbs and particles that do not suit the words around them; equal to
     `normalize(text, types=["grammar"])`. They are only suggested."""
     return normalize(text, types=["grammar"], disable=disable)
+
+
+def fix_punctuation(
+    text: str,
+    layout: str = KEEP,
+    disable: Iterable[str] = (),
+    ga_with_vowels: bool = False,
+) -> NormalizationResult:
+    """Write the punctuation the modern way; equal to
+    `normalize(text, types=["punctuation"], layout=layout)`.
+
+    `layout` is "keep" (the line breaks stay), "continuous" (the lines are joined, as on a
+    pecha) or "modern" (a new line for each line of verse, each text and each section).
+
+    A final ག takes the place of a shad. With `ga_with_vowels`, གི, གུ, གེ and གོ do too.
+    """
+    return normalize(
+        text,
+        types=["punctuation"],
+        disable=disable,
+        layout=layout,
+        ga_with_vowels=ga_with_vowels,
+    )

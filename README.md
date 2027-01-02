@@ -50,6 +50,7 @@ wrote, always in this order:
 | 10 | `homophone` | corrects a syllable that sounds right but is misspelt | no |
 | 11 | `grammar` | finds a verb or a particle that does not suit the words around it | no |
 | 12 | `particle` | gives a particle the form the syllable before calls for | no |
+| 13 | `punctuation` | writes shads, tshegs, spaces and line breaks the way modern editions do | no |
 
 You choose the passes, never their order. [docs/rules.md](docs/rules.md) says
 why each one runs where it does, and lists the rules.
@@ -73,7 +74,7 @@ Only ask for `old-tibetan` on a text that has Old Tibetan spellings:
 
 `fix_visarga`, `fix_abbreviations`, `fix_tshegs`, `fix_parallels`, `fix_old_tibetan`,
 `fix_archaic`, `fix_variants`, `fix_misspellings`, `fix_lookalikes`, `fix_homophones`,
-`fix_grammar` and `fix_particles` each run one pass.
+`fix_grammar`, `fix_particles` and `fix_punctuation` each run one pass.
 
 ### Visarga and terma shad
 
@@ -235,6 +236,49 @@ there is a shad between them. That table is made with `scripts/build_neighbours.
 In verse, the `particle` pass also suggests པ་ཡི for པའི (or the reverse) when that
 gives a line the length of the lines around it. It never applies this:
 [ADR 6](docs/adr/0006-the-metre-only-suggests.md).
+
+### Punctuation and line breaks
+
+The `punctuation` pass writes one sign for each mark, puts the spaces where modern
+editions have them, and gives ག its shad at the end of a line of verse:
+
+```python
+>>> from boortho import fix_punctuation
+>>> fix_punctuation("བདག་༄༅། །གི་ཡིད་ལ༑ བཀྲ་ཤིས།།དེ་དང།").text
+'བདག་གི་ཡིད་ལ། བཀྲ་ཤིས། །དེ་དང་།'
+
+```
+
+In prose it writes one shad at the end of a sentence inside a text, and keeps two at the
+end of a text or a chapter. To keep two everywhere, use `disable=["PUN-SENTENCE-SHAD"]`.
+
+A final ག takes the place of a shad: `བདག` before a space has one, `བདག །` has two. Editions
+are divided on གི, གུ, གེ and གོ, so these are left as they are unless you ask for the same:
+
+```python
+>>> fix_punctuation("འདི་ཡི་གི། དེ་ཡི་གི། །", ga_with_vowels=True).text
+'འདི་ཡི་གི དེ་ཡི་གི །'
+
+```
+
+`layout` says what to do with line breaks: `"keep"` them (the default), write one
+`"continuous"` text as on a pecha, or use `"modern"` lines, where each line of verse, each
+text and each section starts a new one and prose stays one paragraph:
+
+```python
+>>> verse = "སངས་རྒྱས་ཆོས་དང་ཚོགས་ཀྱི་མཆོག་རྣམས་ལ། །བྱང་ཆུབ་བར་དུ་བདག་ནི་སྐྱབས་སུ་མཆི། །བདག་གིས་སྦྱིན་སོགས་བགྱིས་པའི་བསོད་ནམས་ཀྱིས། །འགྲོ་ལ་ཕན་ཕྱིར་སངས་རྒྱས་འགྲུབ་པར་ཤོག"
+>>> print(fix_punctuation(verse, layout="modern").text)
+སངས་རྒྱས་ཆོས་དང་ཚོགས་ཀྱི་མཆོག་རྣམས་ལ། །
+བྱང་ཆུབ་བར་དུ་བདག་ནི་སྐྱབས་སུ་མཆི། །
+བདག་གིས་སྦྱིན་སོགས་བགྱིས་པའི་བསོད་ནམས་ཀྱིས། །
+འགྲོ་ལ་ཕན་ཕྱིར་སངས་རྒྱས་འགྲུབ་པར་ཤོག །
+
+```
+
+On the command line this is `boortho normalize --types punctuation --layout modern`, with
+`--ga-with-vowels` for the other option. Both layouts join the lines of the text first, so keep the line breaks of a text that already has
+modern ones. No letter is ever changed. See
+[ADR 14](docs/adr/0014-punctuation-follows-what-the-corpus-agrees-on.md).
 
 ## Rules and their ids
 
